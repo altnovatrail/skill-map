@@ -46,6 +46,34 @@ test("an answer that names no skill still gives each skill its state, and the an
   ]);
 });
 
+test("a skill with no tasks for the learner needs the tutor, or stays mastered, and opens the next", () => {
+  const graph: SkillGraph = {
+    skills: {
+      "posts-and-gaps": { title: "Posts and gaps", assessability: "verdict" },
+      "taking-turns": {
+        title: "Taking turns",
+        assessability: "verdict",
+        prerequisites: ["posts-and-gaps"],
+      },
+    },
+  };
+  const statuses = (fields: Partial<Parameters<typeof skillState>[0]>) => [
+    ...skillStates(graph, skillMap([skillState({ skill: "posts-and-gaps", ...fields })]), NOW),
+  ];
+  expect(statuses({ noTasks: true })).toEqual([
+    ["posts-and-gaps", "no-tasks"],
+    ["taking-turns", "ready-to-start"],
+  ]);
+  expect(statuses({ noTasks: true, evidenceCount: 3, masteryBand: "b1" })).toEqual([
+    ["posts-and-gaps", "mastered"],
+    ["taking-turns", "ready-to-start"],
+  ]);
+  expect(statuses({})).toEqual([
+    ["posts-and-gaps", "ready-to-start"],
+    ["taking-turns", "locked"],
+  ]);
+});
+
 test("a prerequisite in progress with its tasks passed makes the next skill ready to start", () => {
   const graph: SkillGraph = {
     skills: {

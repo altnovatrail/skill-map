@@ -1,6 +1,6 @@
 import type { Manifest } from "@altnovatrail/spec/formatv0/open";
 import { expect, test } from "vitest";
-import { GRAPH, MODULE, NOW, SKILL_MAP, TIERS } from "../src/core/fair-shares.fixture.ts";
+import { GRAPH, MODULE, NO_TASKS, NOW, SKILL_MAP, TIERS } from "../src/core/fair-shares.fixture.ts";
 import { mapStates } from "../src/core/states.ts";
 import { EIGHT_TIERS, tiersOf } from "./eight-tiers.ts";
 import { stateOf } from "./states.ts";
@@ -26,6 +26,8 @@ test("no state gives the map none, and the example's own answer is the example's
   expect(stateOf("none", GRAPH, TIERS, manifest(MODULE), NOW)).toBeNull();
   expect(stateOf("example", GRAPH, TIERS, manifest(MODULE), NOW)).toBe(SKILL_MAP);
   expect(stateOf("example", EIGHT_TIERS, tiersOf(EIGHT_TIERS), manifest("x/y"), NOW)).toBeNull();
+  expect(stateOf("no-tasks", GRAPH, TIERS, manifest(MODULE), NOW)).toBe(NO_TASKS);
+  expect(stateOf("no-tasks", EIGHT_TIERS, tiersOf(EIGHT_TIERS), manifest("x/y"), NOW)).toBeNull();
 });
 
 test("a new learner has no answers: tier 1 is ready to start and the rest locked", () => {

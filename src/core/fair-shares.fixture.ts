@@ -83,6 +83,7 @@ export function skillState(
     masteryBand: "",
     reviewDue: false,
     tasksPassed: false,
+    noTasks: false,
     ...fields,
   };
 }
@@ -136,4 +137,20 @@ export const SKILL_MAP = skillMap(
     anchorState("core.fractions-of-a-whole", 2, 1),
     anchorState("core.division-with-remainder", 3, 4),
   ],
+);
+
+/**
+ * A synthetic answer where the deployment gives the learner no task of two skills: halves,
+ * answered before, needs the tutor, and quarters after it is ready to start; equal-groups, mastered,
+ * stays mastered.
+ */
+export const NO_TASKS = skillMap(
+  [
+    skillState({ skill: "count-objects", evidenceCount: 9, masteryBand: "b1" }),
+    skillState({ skill: "halves", evidenceCount: 4, noTasks: true }),
+    skillState({ skill: "equal-groups", evidenceCount: 7, masteryBand: "b1", noTasks: true }),
+    skillState({ skill: "share-with-remainder" }),
+    skillState({ skill: "quarters" }),
+  ],
+  [anchorState("core.multiplication-table", 1, 0)],
 );

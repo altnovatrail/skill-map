@@ -13,9 +13,9 @@ import type { SkillGraph } from "@altnovatrail/spec/formatv0/open";
 
 /**
  * The state on the map of a skill whose assessability is `verdict`, in the order the first that
- * holds is taken: «пора повторить», «освоено», «в работе», «можно начинать», «ещё закрыт».
+ * holds is taken: time to review, mastered, needs the tutor, in progress, ready to start, locked.
  */
-export type MapState = "review" | "mastered" | "practising" | "ready" | "locked";
+export type MapState = "review" | "mastered" | "no-tasks" | "practising" | "ready" | "locked";
 
 /** A skill's assessability, as the graph gives it. */
 export type Assessability = SkillGraph["skills"][string]["assessability"];
@@ -32,14 +32,20 @@ export interface SkillOnMap {
    */
   readonly state: MapState | null;
   /**
-   * Whether the learner may choose the skill on the learner's view: there is state, and the skill
-   * is not «ещё закрыт». A skill of `rubric` or `none` is open whenever there is state.
+   * Whether the learner may choose the skill on the learner's view: there is state, the skill is
+   * not locked, and the deployment can give the learner a task of it. A skill of `rubric` or
+   * `none` is open whenever there is state.
    */
   readonly open: boolean;
   /**
+   * Whether the deployment can give the learner's age category no task of the skill, as api says
+   * by `no_tasks`: the skill cannot be chosen, mastered or not, and its card says why.
+   */
+  readonly noTasks: boolean;
+  /**
    * What a locked skill waits for: its prerequisites among the module's skills of `verdict` that
-   * are neither mastered nor have their tasks passed, in the order the graph lists them. Empty for
-   * every other skill.
+   * do not count yet — not mastered, their tasks not passed, and with tasks to give —, in the order
+   * the graph lists them. Empty for every other skill.
    */
   readonly waitsFor: readonly string[];
   /**
@@ -142,20 +148,24 @@ export function mapStates(
   now: Date,
 ): MapStates {
   const records = firstBy(skillMap?.skills ?? [], (record) => record.skill);
-  // A prerequisite counts once the model has mastered it or api has found its tasks passed; one
-  // with its tasks passed still shows its own state, «в работе», until the model masters it.
+  // A prerequisite counts once the model has mastered it, api has found its tasks passed, or the
+  // deployment can give the learner none of its tasks: one with nothing to give could never be
+  // passed and would hold the skills after it back for good. One with its tasks passed still shows
+  // its own state, in progress, until the model masters it.
   const counts = (id: string) => {
     const record = records.get(id);
-    return record !== undefined && (record.masteryBand !== "" || record.tasksPassed);
+    return (
+      record !== undefined && (record.masteryBand !== "" || record.tasksPassed || record.noTasks)
+    );
   };
 
   const skills = new Map<string, SkillOnMap>();
   for (const [id, skill] of Object.entries(graph.skills)) {
     const { assessability } = skill;
     if (skillMap === null) {
-      skills.set(id, { id, assessability, state: null, open: false, waitsFor: [] });
+      skills.set(id, { id, assessability, state: null, open: false, noTasks: false, waitsFor: [] });
     } else if (assessability !== "verdict") {
-      skills.set(id, { id, assessability, state: null, open: true, waitsFor: [] });
+      skills.set(id, { id, assessability, state: null, open: true, noTasks: false, waitsFor: [] });
     } else {
       // A prerequisite of rubric or none and an anchor skill do not hold the skill back: the map
       // cannot see them mastered, and the engine keeps the author's order.
@@ -168,11 +178,13 @@ export function mapStates(
       // A skill the answer does not name reads as one without evidence.
       const record = records.get(id);
       const state = stateOf(record, waitsFor.length === 0, now);
+      const noTasks = record?.noTasks === true;
       skills.set(id, {
         id,
         assessability,
         state,
-        open: state !== "locked",
+        open: state !== "locked" && !noTasks,
+        noTasks,
         waitsFor: state === "locked" ? waitsFor : [],
         ...(record === undefined ? {} : { record }),
       });
@@ -210,6 +222,9 @@ function stateOf(record: SkillState | undefined, prerequisitesCount: boolean, no
       record.reviewDue || (record.reviewDate !== undefined && notAfter(record.reviewDate, now));
     return due ? "review" : "mastered";
   }
+  // Answers given before the deployment stopped giving the skill's tasks change nothing: there is
+  // none left to practise.
+  if (record?.noTasks === true) return "no-tasks";
   if (record !== undefined && record.evidenceCount > 0) return "practising";
   return prerequisitesCount ? "ready" : "locked";
 }

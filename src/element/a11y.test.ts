@@ -1,6 +1,7 @@
 import axe from "axe-core";
 import { expect, test } from "vitest";
 import { userEvent } from "vitest/browser";
+import { NO_TASKS } from "../core/fair-shares.fixture.js";
 import { mount, mounted, tile, useMap } from "./map.fixture.js";
 
 // The map checked by axe-core against WCAG 2.2 A and AA, the standard of the packages of the
@@ -39,6 +40,25 @@ for (const [name, attributes, withState, clicks] of VIEWS) {
   test(`axe finds no violation of WCAG 2.2 AA: ${name}`, async () => {
     await mount(attributes, withState ? undefined : null);
     for (const click of clicks) await userEvent.click(tile(click));
+    expect(await violations()).toEqual([]);
+  });
+}
+
+const NO_TASKS_VIEWS: [string, Readonly<Record<string, string>>, string][] = [
+  ["a skill that needs the tutor expanded", { view: "learner" }, "Halves, Needs the tutor"],
+  ["a mastered skill with no tasks expanded", { view: "learner" }, "Equal groups, Mastered"],
+  ["the adult's view, a skill that needs the tutor", { view: "adult" }, "Halves, Needs the tutor"],
+  [
+    "Russian, a skill that needs the tutor",
+    { view: "learner", lang: "ru" },
+    "Halves, Нужен наставник",
+  ],
+];
+
+for (const [name, attributes, click] of NO_TASKS_VIEWS) {
+  test(`axe finds no violation of WCAG 2.2 AA: ${name}`, async () => {
+    await mount(attributes, NO_TASKS);
+    await userEvent.click(tile(click));
     expect(await violations()).toEqual([]);
   });
 }
