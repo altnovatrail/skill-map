@@ -84,6 +84,7 @@ const LEGEND: readonly Shown[] = [
   "practising",
   "ready",
   "locked",
+  "no-tasks",
   "rubric",
   "none",
 ];
@@ -97,6 +98,8 @@ export class MapTree {
   readonly #choose: (skill: string) => void;
   readonly #container: HTMLDivElement;
   readonly #legend: HTMLUListElement;
+  /** Under the legend, why a skill that needs the tutor has no task; hidden while none does. */
+  readonly #legendNote: HTMLParagraphElement;
   readonly #tiersBox: HTMLDivElement;
   readonly #bands = new Map<string, BandNodes>();
   readonly #tiles = new Map<string, TileNodes>();
@@ -137,6 +140,8 @@ export class MapTree {
     this.#choose = choose;
     this.#container = this.#element("div", "map");
     this.#legend = this.#element("ul", "legend");
+    this.#legendNote = this.#element("p", "legend-note");
+    this.#legendNote.hidden = true;
     this.#tiersBox = this.#element("div", "tiers");
     this.#ruler = this.#element("div", "ruler");
     this.#details = this.#element("li", "card");
@@ -236,6 +241,8 @@ export class MapTree {
       this.#under.svg,
       this.#over.svg,
       this.#legend,
+      // Always in the tree, so that its going moves nothing after it and takes no focus away.
+      this.#legendNote,
       ...anchors,
       this.#tiersBox,
       this.#ruler,
@@ -393,7 +400,10 @@ export class MapTree {
     return skill === undefined ? null : shownOf(skill);
   }
 
-  /** The legend: each value a tile of the module shows, with how many show it. */
+  /**
+   * The legend: each value a tile of the module shows, with how many show it, and under it the line
+   * why while a skill needs the tutor.
+   */
   #drawLegend(map: Layout, states: MapStates, words: Words): void {
     const counts = new Map<Shown, number>();
     for (const band of map.bands) {
@@ -417,6 +427,9 @@ export class MapTree {
         return item;
       }),
     );
+    const noted = counts.has("no-tasks");
+    this.#legendNote.hidden = !noted;
+    this.#legendNote.replaceChildren(...(noted ? [this.#icon("no-tasks"), words.noTasks] : []));
   }
 
   #band(key: string, band: Band, states: MapStates, data: MapData): BandNodes {
@@ -576,7 +589,10 @@ export class MapTree {
       if (data.view === "adult" && data.skillMap !== null && skill?.assessability === "verdict") {
         parts.push(...this.#numbers(skill.record, data));
       }
-      if (data.view === "learner" && data.skillMap !== null && skill !== undefined) {
+      if (skill?.noTasks === true) {
+        // On either view: the adult sees why the skill waits, the learner why it has no «Practise».
+        action = this.#paragraph([this.#icon("no-tasks"), data.words.noTasks], "waits no-tasks");
+      } else if (data.view === "learner" && data.skillMap !== null && skill !== undefined) {
         if (skill.open) {
           this.#practise.textContent = words.practise;
           this.#skillOf.set(this.#practise, id);

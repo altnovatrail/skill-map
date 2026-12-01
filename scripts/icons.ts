@@ -41,6 +41,7 @@ export const TABLE = {
   practising: "timelapse",
   ready: "lock-open-right",
   locked: "lock",
+  "no-tasks": "hourglass-empty",
   rubric: "rate-review",
   none: "remove-done",
   held: "verified",

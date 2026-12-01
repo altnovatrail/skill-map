@@ -10,6 +10,7 @@ import type { Manifest, SkillGraph } from "@altnovatrail/spec/formatv0/open";
 import {
   anchorState,
   MODULE,
+  NO_TASKS,
   SKILL_MAP,
   skillMap,
   skillState,
@@ -22,6 +23,7 @@ export const PRESETS = {
   "on-the-way": "On the way: tier 1 mastered, one due, one in progress",
   mastered: "Everything mastered",
   example: "The example's own answer (example/fair-shares alone)",
+  "no-tasks": "Two skills with no tasks for the learner (example/fair-shares alone)",
 } as const;
 
 export type Preset = keyof typeof PRESETS;
@@ -58,6 +60,7 @@ export function stateOf(
 ): GetSkillMapResponse | null {
   if (preset === "none") return null;
   if (preset === "example") return manifest.id === MODULE ? SKILL_MAP : null;
+  if (preset === "no-tasks") return manifest.id === MODULE ? NO_TASKS : null;
   const band = manifest.bands?.[0]?.id ?? "b1";
   const verdict = Object.entries(graph.skills)
     .filter(([, skill]) => skill.assessability === "verdict")

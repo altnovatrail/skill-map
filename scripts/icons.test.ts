@@ -73,12 +73,22 @@ test("the states and marks have the icons spec's table of icons gives them", () 
   // The rows of skill-map and app in that table: the module card of app shows the same icons as
   // the map.
   const { review, mastered, practising, ready, locked, rubric, none } = TABLE;
-  expect({ review, mastered, practising, ready, locked, rubric, none }).toEqual({
+  expect({
+    review,
+    mastered,
+    practising,
+    ready,
+    locked,
+    "no-tasks": TABLE["no-tasks"],
+    rubric,
+    none,
+  }).toEqual({
     review: "update",
     mastered: "check-circle",
     practising: "timelapse",
     ready: "lock-open-right",
     locked: "lock",
+    "no-tasks": "hourglass-empty",
     rubric: "rate-review",
     none: "remove-done",
   });

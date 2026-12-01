@@ -1,6 +1,6 @@
 import { expect, test } from "vitest";
 import { page, userEvent } from "vitest/browser";
-import { GRAPH } from "../core/fair-shares.fixture.js";
+import { GRAPH, NO_TASKS } from "../core/fair-shares.fixture.js";
 import { ICONS, type IconValue } from "./icons.js";
 import { button, mount, mounted, settled, shadow, tile, useMap } from "./map.fixture.js";
 
@@ -83,6 +83,33 @@ test("each state, mark and holding has its own icon beside its word, hidden from
   }
   await userEvent.click(tile("Quarters, Locked"));
   expect(iconOf(shadow().getElementById("details"))).toBe("locked");
+});
+
+test("a skill that needs the tutor is grey as a locked one, by the hourglass, in its tile, the legend and its card", async () => {
+  await mount({ view: "learner" }, NO_TASKS);
+  const halves = button("Halves, Needs the tutor");
+  expect(iconOf(halves)).toBe("no-tasks");
+  expect(ICONS["no-tasks"].name).toBe("hourglass-empty-outline-rounded");
+  // The look of a locked skill: its fill, and its word 4.9:1 on it.
+  expect(colour(halves, "background-color")).toBe("rgb(245, 245, 247)");
+  expect(colour(halves, "border-top-color")).toBe("rgb(229, 229, 234)");
+  expect(colour(halves.querySelector(".word") as Element, "color")).toBe("rgb(110, 110, 115)");
+  const note = shadow().querySelector(".legend-note") as Element;
+  expect(iconOf(note)).toBe("no-tasks");
+  // The line under the legend: the ink mixed toward the paper, as a tier's heading, on the paper.
+  const [r = 0, g = 0, b = 0] = (colour(note, "color").match(/[\d.]+/g) ?? []).map(Number);
+  expect(contrast([r, g, b], [255, 255, 255])).toBeGreaterThanOrEqual(4.5);
+  const square = shadow().querySelector('.legend .dot[data-state="no-tasks"]') as Element;
+  expect(colour(square, "background-color")).toBe("rgb(229, 229, 234)");
+  await userEvent.click(tile("Halves, Needs the tutor"));
+  const card = shadow().getElementById("details") as HTMLElement;
+  expect(iconOf(card.querySelector(".card-status"))).toBe("no-tasks");
+  const why = card.querySelector(".waits.no-tasks") as Element;
+  expect(iconOf(why)).toBe("no-tasks");
+  // The grey plate, and the tile's ink on it whatever the theme.
+  expect(colour(why, "background-color")).toBe("rgb(245, 245, 247)");
+  expect(colour(why, "color")).toBe("rgb(29, 29, 31)");
+  expect(contrast([29, 29, 31], [245, 245, 247])).toBeGreaterThanOrEqual(4.5);
 });
 
 test("an anchor skill's holding has its icon in its own details and where a skill teaches it", async () => {

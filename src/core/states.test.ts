@@ -177,6 +177,115 @@ test("a mastered prerequisite due for review does not lock the skill: time does 
   ).toBe("ready");
 });
 
+test("a prerequisite whose tasks are passed opens the skill, and stays in practice itself", () => {
+  // A learner who began with wrong answers has met every task of the prerequisite and solved most
+  // at the first try, and the model has not reached "mastered" yet.
+  const inPractice = { skill: "base", evidenceCount: 43 };
+  expect(stateOfNext({ ...inPractice, tasksPassed: true })).toMatchObject({
+    state: "ready",
+    open: true,
+    waitsFor: [],
+  });
+  expect(stateOfNext(inPractice)).toMatchObject({
+    state: "locked",
+    open: false,
+    waitsFor: ["base"],
+  });
+  const states = mapStates(
+    CHAIN,
+    skillMap([skillState({ ...inPractice, tasksPassed: true })]),
+    NOW,
+  );
+  expect(states.skills.get("base")?.state).toBe("practising");
+  // Passed tasks without any evidence give no state of their own: the skill reads as new.
+  expect(
+    mapStates(CHAIN, skillMap([skillState({ skill: "next", tasksPassed: true })]), NOW).skills.get(
+      "next",
+    )?.state,
+  ).toBe("locked");
+});
+
+test("of two prerequisites, the one neither mastered nor passed is what the skill waits for", () => {
+  const graph: SkillGraph = {
+    skills: {
+      a: { title: "A", assessability: "verdict" },
+      b: { title: "B", assessability: "verdict" },
+      next: { title: "Next", assessability: "verdict", prerequisites: ["a", "b"] },
+    },
+  };
+  const next = (b: Parameters<typeof skillState>[0]) =>
+    mapStates(
+      graph,
+      skillMap([skillState({ skill: "a", evidenceCount: 20, tasksPassed: true }), skillState(b)]),
+      NOW,
+    ).skills.get("next");
+  expect(next({ skill: "b", evidenceCount: 4 })).toMatchObject({
+    state: "locked",
+    waitsFor: ["b"],
+  });
+  expect(next({ skill: "b", masteryBand: "b1" })?.state).toBe("ready");
+});
+
+describe("a skill the deployment can give the learner no task of", () => {
+  const states = (...records: Parameters<typeof skillState>[0][]) =>
+    mapStates(CHAIN, skillMap(records.map(skillState)), NOW).skills;
+
+  test("needs the tutor, though answered or waiting for its own prerequisite, and cannot be chosen", () => {
+    for (const records of [
+      [{ skill: "base", noTasks: true }],
+      [{ skill: "base", noTasks: true, evidenceCount: 5 }],
+    ]) {
+      expect(states(...records).get("base")).toMatchObject({
+        state: "no-tasks",
+        open: false,
+        noTasks: true,
+        waitsFor: [],
+      });
+    }
+    expect(states({ skill: "next", noTasks: true }).get("next")).toMatchObject({
+      state: "no-tasks",
+      open: false,
+      waitsFor: [],
+    });
+  });
+
+  test("keeps mastered or due for review when the model has mastered it, and still cannot be chosen", () => {
+    expect(states({ skill: "base", noTasks: true, masteryBand: "b1" }).get("base")).toMatchObject({
+      state: "mastered",
+      open: false,
+      noTasks: true,
+    });
+    expect(
+      states({ skill: "base", noTasks: true, masteryBand: "b1", reviewDue: true }).get("base"),
+    ).toMatchObject({ state: "review", open: false });
+  });
+
+  test("counts as a prerequisite: the skill after it is ready to start", () => {
+    expect(stateOfNext({ skill: "base", noTasks: true })).toMatchObject({
+      state: "ready",
+      open: true,
+      noTasks: false,
+      waitsFor: [],
+    });
+    expect(stateOfNext({ skill: "base" })).toMatchObject({ state: "locked", waitsFor: ["base"] });
+  });
+
+  test("of the example's skills, only those api names have no tasks", () => {
+    const named = mapStates(
+      GRAPH,
+      skillMap([
+        skillState({ skill: "count-objects", masteryBand: "b1" }),
+        skillState({ skill: "halves", evidenceCount: 4, noTasks: true }),
+      ]),
+      NOW,
+    ).skills;
+    expect([...named.values()].filter((skill) => skill.noTasks).map(({ id }) => id)).toEqual([
+      "halves",
+    ]);
+    expect(named.get("quarters")?.state).toBe("ready");
+  });
+});
+
 test("a skill with evidence is open, though its prerequisite is not mastered or has lost it", () => {
   expect(
     stateOfNext({ skill: "base", evidenceCount: 3 }, { skill: "next", evidenceCount: 1 }),

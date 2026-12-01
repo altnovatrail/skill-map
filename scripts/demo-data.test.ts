@@ -14,26 +14,33 @@ import {
 import { RELEASE as FORMAT_RELEASE } from "./taxonomy.ts";
 
 const bytes = (text: string) => new TextEncoder().encode(text);
+/** The format the demo reads, and one it does not. */
+const FORMAT = FORMAT_RELEASE.format;
+const OTHER = "99.0";
 
 const INDEX = bytes(
   JSON.stringify({
-    module_format_version: "0.4",
+    module_format_version: FORMAT,
     modules: {
       "z/last": {
-        "0.1.0": { module_format_version: "0.4", package_digest: "sha256:z", release: "v0.1.0" },
+        "0.1.0": { module_format_version: FORMAT, package_digest: "sha256:z", release: "v0.1.0" },
       },
       "a/first": {
-        "0.9.0": { module_format_version: "0.4", package_digest: "sha256:old", release: "v0.1.0" },
-        "0.10.0": { module_format_version: "0.4", package_digest: "sha256:new", release: "v0.2.0" },
-        "0.11.0": { module_format_version: "0.4", package_digest: "sha256:no-release" },
+        "0.9.0": { module_format_version: FORMAT, package_digest: "sha256:old", release: "v0.1.0" },
+        "0.10.0": {
+          module_format_version: FORMAT,
+          package_digest: "sha256:new",
+          release: "v0.2.0",
+        },
+        "0.11.0": { module_format_version: FORMAT, package_digest: "sha256:no-release" },
         "1.0.0": {
-          module_format_version: "0.4",
+          module_format_version: FORMAT,
           package_digest: "sha256:gone",
           withdrawn: { reason: "x" },
         },
-        "2.0.0": { module_format_version: "0.9", package_digest: "sha256:later" },
+        "2.0.0": { module_format_version: OTHER, package_digest: "sha256:later" },
       },
-      "b/none": { "1.0.0": { module_format_version: "0.9", package_digest: "sha256:b" } },
+      "b/none": { "1.0.0": { module_format_version: OTHER, package_digest: "sha256:b" } },
     },
   }),
 );
@@ -105,7 +112,7 @@ test("the pinned digest in the demo is what render writes for it, and names the 
   expect(readFileSync(TARGET, "utf8")).toBe(render(RELEASE.sha256));
   expect(RELEASE.release).toBe(`${MODULES.repository} ${MODULES.tag}`);
   expect(URLS).toEqual([
-    "https://github.com/altnovatrail/modules/releases/download/v0.2.5/module-index.json",
-    "https://github.com/altnovatrail/modules/releases/download/v0.2.5/module-index.json.sigstore.json",
+    "https://github.com/altnovatrail/modules/releases/download/v0.2.22/module-index.json",
+    "https://github.com/altnovatrail/modules/releases/download/v0.2.22/module-index.json.sigstore.json",
   ]);
 });

@@ -4,7 +4,7 @@
 
 /** The module index the demo's graphs come from, and its digest. */
 export const RELEASE = {
-  release: "modules v0.2.5",
+  release: "modules v0.2.22",
   file: "module-index.json",
-  sha256: "cebf23cf94456ef313ca00c97ca05db7fccb2575780f8dfd899623ea60aaec6a",
+  sha256: "5e10ab133ea5101bbbcd03af559275793d2cf2bb208b251ad1d13b9710735969",
 } as const;

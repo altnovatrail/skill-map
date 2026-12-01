@@ -36,6 +36,7 @@ const LOOK: Readonly<Record<string, readonly [string, string, string]>> = {
   practising: ["#e8f1fe", "#b9d7ff", "#0058b8"],
   ready: ["#f3f8ff", "#d6e7ff", "#0058b8"],
   locked: ["#f5f5f7", "#e5e5ea", "#6e6e73"],
+  "no-tasks": ["#f5f5f7", "#e5e5ea", "#6e6e73"],
   rubric: ["#f7f0fc", "#e3ccf2", "#7a2ea8"],
   none: ["#f5f5f7", "#e5e5ea", "#6e6e73"],
   held: ["#ffffff", "#b7e4c3", "#1e7a35"],
@@ -50,6 +51,7 @@ const DOT: Readonly<Record<string, string>> = {
   practising: "background: #0071e3;",
   ready: "border: 1.5px dashed #0071e3;",
   locked: "background: #e5e5ea;",
+  "no-tasks": "background: #e5e5ea; box-shadow: inset 0 0 0 1.5px #aeaeb2;",
   rubric: "background: #d9b3f0;",
   none: "border: 1px solid #c7c7cc;",
 };
@@ -162,6 +164,31 @@ ${looks}
 }
 .legend b {
   font-weight: 600;
+}
+.legend:has(+ .legend-note:not([hidden])) {
+  margin-block-end: 0.5rem;
+}
+/* Under the pills, why a skill needs the tutor, on the paper as the legend is. */
+.legend-note {
+  position: relative;
+  z-index: 2;
+  display: flex;
+  align-items: center;
+  gap: 0.375rem;
+  width: fit-content;
+  margin: 0 0 1rem;
+  padding-inline-start: 0.25rem;
+  background: ${paper};
+  color: color-mix(in srgb, ${ink} 72%, ${paper});
+  font-size: 0.8125rem;
+}
+.legend-note[hidden] {
+  display: none;
+}
+.legend-note .icon {
+  flex: none;
+  width: 0.875rem;
+  height: 0.875rem;
 }
 .dot {
   box-sizing: border-box;
@@ -398,8 +425,19 @@ ${dots}
   padding: 0.6875rem 0.75rem;
   border-radius: 0.75rem;
   background: #f5f5f7;
+  color: ${TILE_INK};
   font-size: 0.84375rem;
   line-height: 1.35;
+}
+/* The card's line of a skill with no task for the learner: the plate, by the hourglass. */
+.card .waits.no-tasks {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+.waits .icon {
+  flex: none;
+  color: ${DIM_INK};
 }
 .card-links {
   min-width: 0;
@@ -552,6 +590,11 @@ ${dots}
   }
   .dot {
     border: 1px solid CanvasText;
+  }
+  /* The ring that tells this square from a locked one is a shadow, which forced colours drop. */
+  .dot[data-state="no-tasks"] {
+    outline: 1px solid CanvasText;
+    outline-offset: 1px;
   }
   .close::before,
   .close::after {
