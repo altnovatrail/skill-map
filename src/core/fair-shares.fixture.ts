@@ -82,6 +82,7 @@ export function skillState(
     evidenceCount: 0,
     masteryBand: "",
     reviewDue: false,
+    tasksPassed: false,
     ...fields,
   };
 }

@@ -1,7 +1,7 @@
 import type { GetSkillMapResponse } from "@altnovatrail/contracts/novatrail/api/v1/progress_pb.js";
 import type { SkillGraph } from "@altnovatrail/spec/formatv0/open";
 import { expect, test } from "vitest";
-import { GRAPH, NOW, SKILL_MAP, skillMap } from "./fair-shares.fixture.js";
+import { GRAPH, NOW, SKILL_MAP, skillMap, skillState } from "./fair-shares.fixture.js";
 import { skillStates } from "./skill-states.js";
 
 test("example/fair-shares: each skill's state or mark, as in docs/architecture.md", () => {
@@ -43,5 +43,30 @@ test("an answer that names no skill still gives each skill its state, and the an
   expect([...skillStates(graph, skillMap([]), NOW)]).toEqual([
     ["base", "ready-to-start"],
     ["next", "locked"],
+  ]);
+});
+
+test("a prerequisite in progress with its tasks passed makes the next skill ready to start", () => {
+  const graph: SkillGraph = {
+    skills: {
+      "count-objects": { title: "Count objects", assessability: "verdict" },
+      "posts-and-gaps": {
+        title: "Posts and gaps",
+        assessability: "verdict",
+        prerequisites: ["count-objects"],
+      },
+    },
+  };
+  const counted = { skill: "count-objects", evidenceCount: 43 };
+  const statuses = (tasksPassed: boolean) => [
+    ...skillStates(graph, skillMap([skillState({ ...counted, tasksPassed })]), NOW),
+  ];
+  expect(statuses(true)).toEqual([
+    ["count-objects", "in-progress"],
+    ["posts-and-gaps", "ready-to-start"],
+  ]);
+  expect(statuses(false)).toEqual([
+    ["count-objects", "in-progress"],
+    ["posts-and-gaps", "locked"],
   ]);
 });

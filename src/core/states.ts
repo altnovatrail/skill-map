@@ -37,8 +37,9 @@ export interface SkillOnMap {
    */
   readonly open: boolean;
   /**
-   * What a locked skill waits for: its prerequisites among the module's skills of `verdict` whose
-   * mastery band is empty, in the order the graph lists them. Empty for every other skill.
+   * What a locked skill waits for: its prerequisites among the module's skills of `verdict` that
+   * are neither mastered nor have their tasks passed, in the order the graph lists them. Empty for
+   * every other skill.
    */
   readonly waitsFor: readonly string[];
   /**
@@ -141,7 +142,12 @@ export function mapStates(
   now: Date,
 ): MapStates {
   const records = firstBy(skillMap?.skills ?? [], (record) => record.skill);
-  const mastered = (id: string) => (records.get(id)?.masteryBand ?? "") !== "";
+  // A prerequisite counts once the model has mastered it or api has found its tasks passed; one
+  // with its tasks passed still shows its own state, «в работе», until the model masters it.
+  const counts = (id: string) => {
+    const record = records.get(id);
+    return record !== undefined && (record.masteryBand !== "" || record.tasksPassed);
+  };
 
   const skills = new Map<string, SkillOnMap>();
   for (const [id, skill] of Object.entries(graph.skills)) {
@@ -157,7 +163,7 @@ export function mapStates(
         (prerequisite) =>
           Object.hasOwn(graph.skills, prerequisite) &&
           graph.skills[prerequisite]?.assessability === "verdict" &&
-          !mastered(prerequisite),
+          !counts(prerequisite),
       );
       // A skill the answer does not name reads as one without evidence.
       const record = records.get(id);
@@ -198,18 +204,14 @@ export function mapStates(
 }
 
 /** The first state that holds, in the order of MapState. */
-function stateOf(
-  record: SkillState | undefined,
-  prerequisitesMastered: boolean,
-  now: Date,
-): MapState {
+function stateOf(record: SkillState | undefined, prerequisitesCount: boolean, now: Date): MapState {
   if (record !== undefined && record.masteryBand !== "") {
     const due =
       record.reviewDue || (record.reviewDate !== undefined && notAfter(record.reviewDate, now));
     return due ? "review" : "mastered";
   }
   if (record !== undefined && record.evidenceCount > 0) return "practising";
-  return prerequisitesMastered ? "ready" : "locked";
+  return prerequisitesCount ? "ready" : "locked";
 }
 
 /**

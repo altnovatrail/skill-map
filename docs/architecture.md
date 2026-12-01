@@ -89,7 +89,7 @@ The titles, the descriptions, the names of the tiers and of the bands are in the
 | the tier's name or its number | `tiers` of the graph's open view | tier | yes | yes |
 | the language of the titles | `languages.explanation` of the module manifest | explanation language | — | — |
 | the skill's full ID in the event | `id` of the module manifest | full ID | — | — |
-| the state on the map, below | `SkillState`: `evidence_count`, `mastery_band`, `review_date`, `review_due` | the state of a skill | yes | yes |
+| the state on the map, below | `SkillState`: `evidence_count`, `mastery_band`, `review_date`, `review_due`, `tasks_passed` | the state of a skill | yes | yes |
 | the number of pieces of evidence | `SkillState.evidence_count` | evidence | no | yes |
 | the last practice | `SkillState.last_practiced_at` | the state of a skill | no | yes |
 | the mastery band | `SkillState.mastery_band` and `bands` of the module manifest, its `title` | mastery band | no | yes |
@@ -115,10 +115,11 @@ A skill with the assessability `verdict` has one of five states, the first that 
 | "time to review" | `mastery_band` is not empty, and `review_due` or `review_date` is no later than the device's time | yes |
 | "mastered" | `mastery_band` is not empty | yes |
 | "in progress" | `evidence_count` is greater than zero | yes |
-| "ready to start" | every prerequisite of the skill among the module's skills with the assessability `verdict` has a non-empty `mastery_band`, or there are no such prerequisites | yes |
-| "locked" | the rest; the map names the prerequisites that are not mastered yet | no |
+| "ready to start" | every prerequisite of the skill among the module's skills with the assessability `verdict` has a non-empty `mastery_band` or a true `tasks_passed`, or there are no such prerequisites | yes |
+| "locked" | the rest; the map names the prerequisites that have neither yet | no |
 
 - A mastered prerequisite whose time to review has come does not lock the skill. Nor does a prerequisite with a rubric or one not assessed, nor an anchor skill.
+- A prerequisite with `tasks_passed` and an empty `mastery_band` opens the skill and stays "in progress" itself, and its line stays grey: `api` counts the tasks passed, the same fact the engine reads, and "mastered" stays the model's. A skill's own `tasks_passed` changes none of its state.
 - A skill with evidence is open, even if its prerequisite is not mastered yet or has already lost "mastered": the learner has already worked on it.
 - A skill with the assessability `rubric` has the mark "feedback by criteria", and one with `none` — "not assessed"; they have no state, and they can always be chosen.
 - A skill with a verdict that the response does not name is like a skill without evidence.
@@ -218,7 +219,7 @@ The map is laid out by the package's own code, on the device, from the graph's o
 - The chosen skill's chain — every skill it builds on and every skill that builds on it, however far, the core's `chainOf` — is lit: its tiles keep their look, and lie over the chain's lines. Every other tile is dimmed, opaque, and lies under them.
 - The card stands in the DOM right after the chosen tile — an `<li>` after the tile's `<li>` in its tier's list — and on the screen at the bottom of the window: as wide as the map, its two parts side by side, when the tiers are columns, and a sheet the window's width when they are bands. A tile is a disclosure button, with `aria-expanded` and `aria-controls` on the card. The map leaves room under its last tiles as tall as the card, and the chosen tile, and any tile the focus goes to, scroll above the card.
 - In a skill's card: the title, the state or the mark, and the description; "Builds on" — a chip for each prerequisite; "Opens" — a chip for each skill for which it is a prerequisite; a chip shows the skill's icon and title, is named "title, state", and chooses that skill; "Teaches" — the anchor skills from `teaches`, with their holding; for the adult, also the number of pieces of evidence, the last practice, the mastery band and the review date; and Close, last.
-- On the learner's view, with `skillMap`, a module's skill that is not locked has the button "Practise": it sends `skillchoose`. A locked one has instead "Waits for" and the prerequisites not mastered. An anchor skill has no button, nor has any skill on the adult's view, without `view` or with another value of it, or without the state.
+- On the learner's view, with `skillMap`, a module's skill that is not locked has the button "Practise": it sends `skillchoose`. A locked one has instead "Waits for" and the prerequisites that do not count yet. An anchor skill has no button, nor has any skill on the adult's view, without `view` or with another value of it, or without the state.
 - What `ChooseNext` answers is shown by `app`, and "nothing to give" too — its response can be empty when `api` has limited the pool to tasks without AI. After `skillchoose` the map waits for nothing.
 - The card of an anchor skill — the title, the holding, the reason and the module's skills that need it.
 - The choice lives in the element's memory and does not go outside. On an assignment of properties the element updates the tiles in place, by skill ID: the tile that has the focus and the chosen skill stay. If the chosen skill is no longer in the new data, the card closes. If the node that had the focus is gone — a tile, or the button "Practise" that "Waits for" replaced —, the focus goes to the tile of the same skill, and without it to the first tile of the same tier, and without that to the first tile of the map.
