@@ -197,7 +197,7 @@ const statuses: ReadonlyMap<string, SkillStatus> = skillStates(graph, skillMap, 
 
 ### 3.4. The layout
 
-The map is laid out by the package's own code, on the device, from the graph's open view and `skill_tiers`. The graphs of the first slice are small: `grade-3-math` — 4 skills in 3 tiers, `english-essays` — 6 in 4, and the example of olympiad mathematics in the format — 17 in 3 (`modules`, `main` 6d061e9; `spec/format/vectors/tiers/olympiad-math.yaml`).
+The map is laid out by the package's own code, on the device, from the graph's open view and `skill_tiers`. The graphs of the first slice are small: `olympiad-tasks-1` — 21 skills in 3 tiers, `olympiad-math` — 19 in 3, `english-essays` — 6 in 4, and the example of olympiad mathematics in the format — 17 in 3 (`modules`, `v0.2.22` 4561af3; `spec/format/vectors/tiers/olympiad-math.yaml`).
 
 **Columns or bands.**
 - The tiers stand as columns from left to right when the map is at least n · 11 + (n − 1) · 3.5 rem wide for n tiers, n counted as two for a module of one tier, whose one column is no wider than 30 rem; otherwise as bands from top to bottom, whose tiles wrap. The element measures the map's width on every render and when it changes. Nothing ever scrolls sideways, and the map has no scroll container of its own: the page scrolls, and at 320 CSS px and at a zoom of 200 % the tiers are bands and wrap (WCAG 2.2, 1.4.10; sources 2.1).
@@ -269,7 +269,7 @@ The words — the word for tier in a heading, the number mastered, the legend's 
 - The names of the tiers are the optional list `tiers` in the graph, in the explanation language: the first name is that of tier 1. A tier without a name is shown by its number, and a name beyond the last tier names nothing.
 - The tiers are computed by `module-kit` when it builds the package, and it puts them into the canonical view, `skill_tiers`; the tier vectors are in `format/vectors/tiers/` of `spec`. The tiers reach the map from `api` in the response of `GetSkillGraph`, beside the graph's open view. The map does not compute tiers.
 - The graph is not fitted to the map's drawing, as MathTrail kept its chains within the three layers of its map ([`SPEC.md` of `mathtrail-standalone` at c6cbeb2](https://github.com/mathtrail/mathtrail-standalone/blob/c6cbeb2/SPEC.md)). The map may fold the distant tiers into a row instead, which is deferred — Д3 in [run/DEBT.md](../run/DEBT.md).
-- In the first slice there are few tiers: 3 in `grade-3-math`, 4 in `english-essays` (`modules`, `main` 6d061e9) and 3 in the example of olympiad mathematics in the format (`spec/format/vectors/tiers/olympiad-math.yaml`).
+- In the first slice there are few tiers: 3 in `olympiad-tasks-1` and `olympiad-math`, 4 in `english-essays` (`modules`, `v0.2.22` 4561af3) and 3 in the example of olympiad mathematics in the format (`spec/format/vectors/tiers/olympiad-math.yaml`).
 
 ### 3.7. Build, dependencies and publishing
 
