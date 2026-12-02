@@ -60,6 +60,7 @@ const SERVER = bytes(
     manifest: { id: "a/first" },
     skill_graph: { tiers: ["One"], skills: { s: { title: "S" } }, retired_skills: { r: {} } },
     skill_tiers: { s: 1 },
+    skill_areas: { s: "logic" },
     tasks: {},
   }),
 );
@@ -73,6 +74,7 @@ test("a package gives its manifest, the open view of its graph and its tiers alo
     manifest: { id: "a/first" },
     graph: { tiers: ["One"], skills: { s: { title: "S" } } },
     tiers: { s: 1 },
+    areas: { s: "logic" },
   });
 });
 
@@ -100,6 +102,7 @@ test("a vector of tiers gives its graph and its tiers, and one without them is r
     source: `spec ${FORMAT_RELEASE.tag}, format/vectors/tiers/chain.yaml`,
     graph: { skills: { a: { title: "A", assessability: "verdict" } } },
     tiers: { a: 1 },
+    areas: {},
     manifest: null,
   });
   expect(() => vectorOf("empty", "skill_graph: {}\n")).toThrow(
@@ -112,7 +115,7 @@ test("the pinned digest in the demo is what render writes for it, and names the 
   expect(readFileSync(TARGET, "utf8")).toBe(render(RELEASE.sha256));
   expect(RELEASE.release).toBe(`${MODULES.repository} ${MODULES.tag}`);
   expect(URLS).toEqual([
-    "https://github.com/altnovatrail/modules/releases/download/v0.2.22/module-index.json",
-    "https://github.com/altnovatrail/modules/releases/download/v0.2.22/module-index.json.sigstore.json",
+    "https://github.com/altnovatrail/modules/releases/download/v0.2.23/module-index.json",
+    "https://github.com/altnovatrail/modules/releases/download/v0.2.23/module-index.json.sigstore.json",
   ]);
 });

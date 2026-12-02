@@ -1,0 +1,38 @@
+import { expect, test } from "vitest";
+import { cell, mountMosaic, root, useMosaic } from "./mosaic.fixture.js";
+
+// The mosaic with forced colours, in a browser context that is in the mode from the start: the
+// cells are framed in the system's text colour, and the goal's marks, the rings and the selected
+// cell stand apart by the system's highlight, whatever the consumer's theme.
+
+useMosaic();
+
+/** The colour a system colour keyword computes to here, read off an element of the page. */
+function system(keyword: string): string {
+  const swatch = document.createElement("div");
+  swatch.style.color = keyword;
+  document.body.append(swatch);
+  const colour = getComputedStyle(swatch).color;
+  swatch.remove();
+  return colour;
+}
+
+test("with forced colours the cells, the rings and the goal's marks take the system's colours", async () => {
+  expect(matchMedia("(forced-colors: active)").matches).toBe(true);
+  await mountMosaic({}, { selected: "example/fair-shares/skill/quarters" });
+  const square = (name: string) => getComputedStyle(cell(name).querySelector(".sq") as Element);
+  expect(square("Count objects").borderTopColor).toBe(system("CanvasText"));
+  expect(square("Count objects").color).toBe(system("CanvasText"));
+  expect(square("Halves").outlineColor).toBe(system("Highlight"));
+  expect(square("Quarters").outlineColor).toBe(system("Highlight"));
+  expect(square("Quarters").outlineWidth).toBe("3px");
+  const star = cell("Quarters").querySelector(".star") as Element;
+  expect(getComputedStyle(star).backgroundColor).toBe(system("Highlight"));
+  expect(getComputedStyle(star.querySelector("svg") as Element).fill).toBe(system("HighlightText"));
+  const diamond = cell("Halves").querySelector(".diamond") as Element;
+  expect(getComputedStyle(diamond).backgroundColor).toBe(system("CanvasText"));
+  const goal = root().querySelector("section.goal") as Element;
+  expect(getComputedStyle(goal).outlineColor).toBe(system("Highlight"));
+  const part = root().querySelector('.bar > [data-state="mastered"]') as Element;
+  expect(getComputedStyle(part).backgroundColor).toBe(system("CanvasText"));
+});

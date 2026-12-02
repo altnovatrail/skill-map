@@ -10,7 +10,10 @@ import { playwright } from "@vitest/browser-playwright";
 import type { BrowserContextOptions } from "playwright";
 import { defaultExclude, defineConfig } from "vitest/config";
 
-const FORCED_COLOURS = "src/element/forced-colors.test.ts";
+const FORCED_COLOURS = [
+  "src/element/forced-colors.test.ts",
+  "src/element/mosaic-forced-colors.test.ts",
+];
 
 /** The engines the element is tested in. */
 const ENGINES = ["chromium", "webkit", "firefox"] as const;
@@ -60,9 +63,9 @@ export default defineConfig({
           environment: "node",
         },
       },
-      element("browser", ["src/element/**/*.test.ts"], [FORCED_COLOURS]),
+      element("browser", ["src/element/**/*.test.ts"], FORCED_COLOURS),
       // The mode from the start: the page is in it before any test.
-      element("forced colors", [FORCED_COLOURS], [], { forcedColors: "active" }),
+      element("forced colors", FORCED_COLOURS, [], { forcedColors: "active" }),
     ],
   },
 });

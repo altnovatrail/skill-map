@@ -8,6 +8,8 @@ declare module "virtual:demo-graphs" {
     readonly source: string;
     readonly graph: SkillGraph;
     readonly tiers: Readonly<Record<string, number>>;
+    /** The area of each skill, `skill_areas` of the package; empty for a vector. */
+    readonly areas: Readonly<Record<string, string>>;
     /** The module's manifest; a vector has none. */
     readonly manifest: Manifest | null;
   }[];

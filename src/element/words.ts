@@ -66,6 +66,30 @@ export interface Words {
   /** The day of the next review, with {date}. */
   readonly reviewOn: string;
   readonly reviewDue: string;
+  /** The words of the mosaic of areas. */
+  readonly mosaic: MosaicWords;
+}
+
+/** The words of the mosaic of areas, <novatrail-skill-mosaic>. */
+export interface MosaicWords {
+  /** How many of an area's skills with a verdict are mastered, with {mastered} and {count}. */
+  readonly mastered: string;
+  /** How many of its skills have feedback by criteria, in {count}. */
+  readonly byCriteria: string;
+  /** Between the parts of an area's count. */
+  readonly between: string;
+  /** The skills an area gained over the month, in {count}. */
+  readonly gain: string;
+  /** The number of an area's item in the goal, with {item}: the name of its number. */
+  readonly goalArea: string;
+  /** In a cell's name, the number of its item in the goal, with {item}. */
+  readonly goalSkill: string;
+  /** In a cell's name: it teaches an anchor skill, by which modules meet. */
+  readonly anchor: string;
+  /** In a cell's name: it is on the path to the goal's skills. */
+  readonly onPath: string;
+  /** In a cell's name: it is on the path to the selected skill, with {skill}. */
+  readonly neededFor: string;
 }
 
 /** The words in English, the code's own language: those of any language the table has not. */
@@ -109,6 +133,17 @@ const EN: Words = {
   band: "Mastery band: {band}",
   reviewOn: "Review on {date}",
   reviewDue: "Time to review",
+  mosaic: {
+    mastered: "{mastered} of {count} mastered",
+    byCriteria: "{count} by criteria",
+    between: " · ",
+    gain: "+{count} this month",
+    goalArea: "Goal {item}",
+    goalSkill: "goal {item}",
+    anchor: "an anchor skill",
+    onPath: "on the path to the goal",
+    neededFor: "needed for “{skill}”",
+  },
 };
 
 const RU: Words = {
@@ -161,6 +196,17 @@ const RU: Words = {
   band: "Полоса освоения: {band}",
   reviewOn: "Повторить {date}",
   reviewDue: "Пора повторить",
+  mosaic: {
+    mastered: "Освоено {mastered} из {count}",
+    byCriteria: "{count} по критериям",
+    between: " · ",
+    gain: "+{count} за месяц",
+    goalArea: "Цель {item}",
+    goalSkill: "цель {item}",
+    anchor: "навык-опора",
+    onPath: "на пути к цели",
+    neededFor: "нужен для «{skill}»",
+  },
 };
 
 /**

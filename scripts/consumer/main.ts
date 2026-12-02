@@ -52,3 +52,46 @@ skillStates(graph, null, new Date());
 // @ts-expect-error A state is one of the seven values, not any word.
 const word: SkillStatus = "open";
 console.log(word);
+
+// The mosaic of areas: its name gives its type, its properties the contract's types, and its event
+// holds on the element and on the document alike.
+import "@altnovatrail/skill-map/mosaic";
+import type { GoalItem } from "@altnovatrail/contracts/novatrail/api/v1/cause_pb.js";
+import type { GetCognitiveMapResponse } from "@altnovatrail/contracts/novatrail/api/v1/progress_pb.js";
+import type {
+  MosaicModule,
+  NovatrailSkillMosaic,
+  SkillSelect,
+  SkillSelectEvent,
+} from "@altnovatrail/skill-map/mosaic";
+import { type MosaicCounts, mosaicCounts } from "@altnovatrail/skill-map/mosaic-counts";
+
+declare const cognitiveMap: GetCognitiveMapResponse;
+declare const goal: GoalItem[];
+
+const modules: MosaicModule[] = [{ manifest, graph, tiers: { "count-objects": 1 }, areas: {} }];
+const mosaic: NovatrailSkillMosaic = document.createElement("novatrail-skill-mosaic");
+mosaic.modules = modules;
+mosaic.cognitiveMap = cognitiveMap;
+mosaic.cognitiveMap = null;
+mosaic.goal = goal;
+mosaic.selected = "example/fair-shares/skill/halves";
+mosaic.selected = null;
+mosaic.addEventListener("skillselect", (event) => {
+  const selected: SkillSelectEvent = event;
+  const skill: string | null = selected.detail.skill;
+  console.log(skill);
+});
+document.addEventListener("skillselect", (event) => {
+  const detail: SkillSelect = event.detail;
+  console.log(detail.skill);
+});
+// @ts-expect-error The map is the contract's answer, not any object.
+mosaic.cognitiveMap = { modules: [] };
+// @ts-expect-error The detail is read only.
+document.addEventListener("skillselect", (event) => (event.detail.skill = null));
+
+// The counts of the mosaic, for the title line and the goal bar: the same data in.
+const counts: MosaicCounts = mosaicCounts(modules, cognitiveMap, goal, new Date());
+const gain: number | null = counts.gain;
+console.log(gain, counts.areas[0]?.code, counts.goal[0]?.kind);

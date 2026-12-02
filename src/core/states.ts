@@ -138,15 +138,18 @@ const REASONS_OF: Readonly<Record<Holding, readonly Reason[]>> = {
 };
 
 /**
+ * The states of a skill map: the answer of GetSkillMap, or a module of GetCognitiveMap, which
+ * names no anchor skill.
+ */
+export type StatesIn = Pick<GetSkillMapResponse, "skills"> &
+  Partial<Pick<GetSkillMapResponse, "anchorSkills">>;
+
+/**
  * The states of a module's map at a time of the device. Without the answer of GetSkillMap,
  * a map for site and the authors' tools, no skill has a state or is open, and no anchor skill a
  * holding.
  */
-export function mapStates(
-  graph: SkillGraph,
-  skillMap: GetSkillMapResponse | null,
-  now: Date,
-): MapStates {
+export function mapStates(graph: SkillGraph, skillMap: StatesIn | null, now: Date): MapStates {
   const records = firstBy(skillMap?.skills ?? [], (record) => record.skill);
   // A prerequisite counts once the model has mastered it, api has found its tasks passed, or the
   // deployment can give the learner none of its tasks: one with nothing to give could never be
