@@ -1,6 +1,6 @@
 import { expect, test } from "vitest";
 import { page, userEvent } from "vitest/browser";
-import { GRAPH, SKILL_MAP, TIERS } from "../core/fair-shares.fixture.js";
+import { GRAPH, NO_TASKS, SKILL_MAP, TIERS } from "../core/fair-shares.fixture.js";
 import { TAG } from "./index.js";
 import {
   adopt,
@@ -144,6 +144,17 @@ test("with the tiers as columns, every link has its line, green from a prerequis
     // The anchor skill's line: down from its tile, and into the side of the skill's.
     from(drawn[3], button("Multiplication table, Held"), "bottom");
     into(drawn[3], button("Share with a remainder, Ready to start"), "left");
+  });
+});
+
+test("a line from a skill that needs the tutor is grey, as from one not mastered; from one mastered, green", async () => {
+  await inColumns(async () => {
+    mounted().skillMap = NO_TASKS;
+    await settled();
+    await frames();
+    const drawn = lines("under").map(({ from, to, kind }) => `${from} → ${to} ${kind}`.trim());
+    expect(drawn).toContain("halves → quarters");
+    expect(drawn).toContain("equal-groups → share-with-remainder walked");
   });
 });
 

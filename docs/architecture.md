@@ -89,7 +89,7 @@ The titles, the descriptions, the names of the tiers and of the bands are in the
 | the tier's name or its number | `tiers` of the graph's open view | tier | yes | yes |
 | the language of the titles | `languages.explanation` of the module manifest | explanation language | — | — |
 | the skill's full ID in the event | `id` of the module manifest | full ID | — | — |
-| the state on the map, below | `SkillState`: `evidence_count`, `mastery_band`, `review_date`, `review_due` | the state of a skill | yes | yes |
+| the state on the map, below | `SkillState`: `evidence_count`, `mastery_band`, `review_date`, `review_due`, `tasks_passed`, `no_tasks` | the state of a skill | yes | yes |
 | the number of pieces of evidence | `SkillState.evidence_count` | evidence | no | yes |
 | the last practice | `SkillState.last_practiced_at` | the state of a skill | no | yes |
 | the mastery band | `SkillState.mastery_band` and `bands` of the module manifest, its `title` | mastery band | no | yes |
@@ -108,17 +108,20 @@ The titles, the descriptions, the names of the tiers and of the bands are in the
 
 ### 3.2. The states on the map
 
-A skill with the assessability `verdict` has one of five states, the first that fits, in order:
+A skill with the assessability `verdict` has one of six states, the first that fits, in order:
 
 | State | When | Choice on the learner's view |
 |---|---|---|
-| "time to review" | `mastery_band` is not empty, and `review_due` or `review_date` is no later than the device's time | yes |
-| "mastered" | `mastery_band` is not empty | yes |
+| "time to review" | `mastery_band` is not empty, and `review_due` or `review_date` is no later than the device's time | yes, unless `no_tasks` is true |
+| "mastered" | `mastery_band` is not empty | yes, unless `no_tasks` is true |
+| "needs the tutor" | `no_tasks` is true | no |
 | "in progress" | `evidence_count` is greater than zero | yes |
-| "ready to start" | every prerequisite of the skill among the module's skills with the assessability `verdict` has a non-empty `mastery_band`, or there are no such prerequisites | yes |
-| "locked" | the rest; the map names the prerequisites that are not mastered yet | no |
+| "ready to start" | every prerequisite of the skill among the module's skills with the assessability `verdict` has a non-empty `mastery_band`, a true `tasks_passed` or a true `no_tasks`, or there are no such prerequisites | yes |
+| "locked" | the rest; the map names the prerequisites that have none of these yet | no |
 
 - A mastered prerequisite whose time to review has come does not lock the skill. Nor does a prerequisite with a rubric or one not assessed, nor an anchor skill.
+- A prerequisite with `tasks_passed` and an empty `mastery_band` opens the skill and stays "in progress" itself, and its line stays grey: `api` counts the tasks passed, the same fact the engine reads, and "mastered" stays the model's. A skill's own `tasks_passed` changes none of its state.
+- A skill with `no_tasks` is one the deployment can give the learner's age category none of the tasks of: each of them is read by the tutor, which the deployment does not admit for that category yet. Unless the model has mastered it, it "needs the tutor" whatever its evidence, grey as a locked skill with an icon of its own; mastered, it keeps "mastered" or "time to review". Either way it cannot be chosen, and its card says why in place of "Practise". As a prerequisite it counts, so that the skills after it are not locked for good, and its line stays grey unless it is mastered.
 - A skill with evidence is open, even if its prerequisite is not mastered yet or has already lost "mastered": the learner has already worked on it.
 - A skill with the assessability `rubric` has the mark "feedback by criteria", and one with `none` — "not assessed"; they have no state, and they can always be chosen.
 - A skill with a verdict that the response does not name is like a skill without evidence.
@@ -174,7 +177,7 @@ The package enters its consumer as one element:
 | `view` | attribute | `learner` — the learner's view, `adult` — the adult's view; without it or with another value — without choice and without the adult's details |
 | `lang` | attribute | the language of the element's labels: found by truncating the tag, and if not found, English |
 | `heading-level` | attribute | the level of the tiers' headings, from 2 to 6, and without it or with another value — 3 |
-| `skillchoose` | event | a `CustomEvent` from the host, `bubbles` and `composed`, with a frozen `detail` `{ skill }` — the skill's full ID for the field `skill` of the request `ChooseNext`. Only on the learner's view, only with `skillMap` and only for a skill that is not locked; the button "Practise" in the card sends it |
+| `skillchoose` | event | a `CustomEvent` from the host, `bubbles` and `composed`, with a frozen `detail` `{ skill }` — the skill's full ID for the field `skill` of the request `ChooseNext`. Only on the learner's view, only with `skillMap` and only for a skill that is neither locked nor with `no_tasks`; the button "Practise" in the card sends it |
 
 - The map is drawn when there are `graph`, `tiers` and `manifest`, and it is updated on every assignment — in place, by skill ID; an assignment sends no events. There are no methods.
 - The element's types are in the package's declarations, and the package itself puts the element into `HTMLElementTagNameMap` and the event into `GlobalEventHandlersEventMap`. The data types are `@altnovatrail/spec` and `@altnovatrail/contracts`, at the same exact version as the tag of the submodule `spec`.
@@ -189,18 +192,18 @@ import { type SkillStatus, skillStates } from "@altnovatrail/skill-map/states";
 const statuses: ReadonlyMap<string, SkillStatus> = skillStates(graph, skillMap, new Date());
 ```
 
-- In: the same `open.SkillGraph` as the property `graph`, the answer `GetSkillMapResponse` — required, not `null` — and the device's time. Out: each skill of the module, by local ID in the order of the graph, with one of seven values, named as the values of the shared tables of words and icons of the UI packages in `spec`: `time-to-review`, `mastered`, `in-progress`, `ready-to-start`, `locked` — the five states on the map —, and `feedback-by-criteria`, `not-assessed` — the marks. The words and icons of the seven are those tables', and `app` draws the card and its legend by them. The anchor skills are not in the result.
+- In: the same `open.SkillGraph` as the property `graph`, the answer `GetSkillMapResponse` — required, not `null` — and the device's time. Out: each skill of the module, by local ID in the order of the graph, with one of eight values, named as the values of the shared tables of words and icons of the UI packages in `spec`: `time-to-review`, `mastered`, `in-progress`, `ready-to-start`, `locked`, `no-tasks` — the six states on the map —, and `feedback-by-criteria`, `not-assessed` — the marks. The words and icons of the eight are those tables', and `app` draws the card and its legend by them. The anchor skills are not in the result.
 - It is the rule the element draws by, from `src/core/skill-states.ts`, and the element shows each skill the same value on the same data. It has neither the DOM nor the element: importing it registers nothing, and `sideEffects` does not name it. Nothing else of the core goes out.
 
 ### 3.4. The layout
 
-The map is laid out by the package's own code, on the device, from the graph's open view and `skill_tiers`. The graphs of the first slice are small: `grade-3-math` — 4 skills in 3 tiers, `english-essays` — 6 in 4, and the example of olympiad mathematics in the format — 17 in 3 (`modules`, `main` 6d061e9; `spec/format/vectors/tiers/olympiad-math.yaml`).
+The map is laid out by the package's own code, on the device, from the graph's open view and `skill_tiers`. The graphs of the first slice are small: `olympiad-tasks-1` — 21 skills in 3 tiers, `olympiad-math` — 19 in 3, `english-essays` — 6 in 4, and the example of olympiad mathematics in the format — 17 in 3 (`modules`, `v0.2.22` 4561af3; `spec/format/vectors/tiers/olympiad-math.yaml`).
 
 **Columns or bands.**
 - The tiers stand as columns from left to right when the map is at least n · 11 + (n − 1) · 3.5 rem wide for n tiers, n counted as two for a module of one tier, whose one column is no wider than 30 rem; otherwise as bands from top to bottom, whose tiles wrap. The element measures the map's width on every render and when it changes. Nothing ever scrolls sideways, and the map has no scroll container of its own: the page scrolls, and at 320 CSS px and at a zoom of 200 % the tiers are bands and wrap (WCAG 2.2, 1.4.10; sources 2.1).
 - First stand the anchor skills, in a row, then tier 1, 2 and on — all there are; none is folded (Д3 in [run/DEBT.md](../run/DEBT.md)).
 - A tier's heading is the word for tier and the number, and after them the tier's name from `tiers`, if it has one: "Tier 2 · Sharing", "Tier 3". The row of anchor skills has a heading of its own. The level of the headings is the element's attribute `heading-level`. Under a tier's heading stand "{mastered} of {count} mastered" and a square for each tile in its state's colour, hidden from the tree of accessibility; without state, the number of its skills.
-- Above the map a legend, a list named "What the marks mean", names each state and mark the map shows, with the number of its tiles.
+- Above the map a legend, a list named "What the marks mean", names each state and mark the map shows, with the number of its tiles. While a skill "needs the tutor", a line under the list says why, by its icon.
 - A tile is the skill's title with the `lang` of the explanation language, and for an anchor skill with `lang="en"`; the state or the mark is by a word and an icon, on the state's own fill. The target is no smaller than 44 × 44 CSS px.
 - A sequential module has one skill per tier — by the same rule. It has no look of its own.
 
@@ -218,7 +221,7 @@ The map is laid out by the package's own code, on the device, from the graph's o
 - The chosen skill's chain — every skill it builds on and every skill that builds on it, however far, the core's `chainOf` — is lit: its tiles keep their look, and lie over the chain's lines. Every other tile is dimmed, opaque, and lies under them.
 - The card stands in the DOM right after the chosen tile — an `<li>` after the tile's `<li>` in its tier's list — and on the screen at the bottom of the window: as wide as the map, its two parts side by side, when the tiers are columns, and a sheet the window's width when they are bands. A tile is a disclosure button, with `aria-expanded` and `aria-controls` on the card. The map leaves room under its last tiles as tall as the card, and the chosen tile, and any tile the focus goes to, scroll above the card.
 - In a skill's card: the title, the state or the mark, and the description; "Builds on" — a chip for each prerequisite; "Opens" — a chip for each skill for which it is a prerequisite; a chip shows the skill's icon and title, is named "title, state", and chooses that skill; "Teaches" — the anchor skills from `teaches`, with their holding; for the adult, also the number of pieces of evidence, the last practice, the mastery band and the review date; and Close, last.
-- On the learner's view, with `skillMap`, a module's skill that is not locked has the button "Practise": it sends `skillchoose`. A locked one has instead "Waits for" and the prerequisites not mastered. An anchor skill has no button, nor has any skill on the adult's view, without `view` or with another value of it, or without the state.
+- On the learner's view, with `skillMap`, a module's skill that is neither locked nor with `no_tasks` has the button "Practise": it sends `skillchoose`. A locked one has instead "Waits for" and the prerequisites that do not count yet. A skill with `no_tasks`, on either view, has instead the line why, by its icon, on a grey plate. An anchor skill has no button, nor has any skill on the adult's view, without `view` or with another value of it, or without the state.
 - What `ChooseNext` answers is shown by `app`, and "nothing to give" too — its response can be empty when `api` has limited the pool to tasks without AI. After `skillchoose` the map waits for nothing.
 - The card of an anchor skill — the title, the holding, the reason and the module's skills that need it.
 - The choice lives in the element's memory and does not go outside. On an assignment of properties the element updates the tiles in place, by skill ID: the tile that has the focus and the chosen skill stay. If the chosen skill is no longer in the new data, the card closes. If the node that had the focus is gone — a tile, or the button "Practise" that "Waits for" replaced —, the focus goes to the tile of the same skill, and without it to the first tile of the same tier, and without that to the first tile of the map.
@@ -234,7 +237,7 @@ The map is laid out by the package's own code, on the device, from the graph's o
 - Each tile is a button in the Tab order: tier after tier, in the order of the layout — down a column, then the next. Enter or Space chooses the skill, the focus stays on the tile, and the next Tab stops are "Practise", the card's chips and Close: the card stands right after the tile (2.4.3). The card does not hide the focus (2.4.11); that nothing sticky of `app` — a header or a bar — covers it is for `app` to answer for.
 - The text alternative is the DOM tree itself: a tier is a heading and a list of tiles, and a tile's accessible name is "title, state". The links of the chosen skill are named by words in its card. The SVGs of the lines are `aria-hidden`. The DOM order is the order on the screen (1.3.2).
 
-The words — the word for tier in a heading, the number mastered, the legend's name, "Practise", "Builds on", "Opens", "Teaches", "Waits for", "Close", the heading of the row of anchor skills — are the package's own table in `en` and `ru`; the strings and the icons are in the words, icons and look below.
+The words — the word for tier in a heading, the number mastered, the legend's name, "Practise", "Builds on", "Opens", "Teaches", "Waits for", why a skill needs the tutor, "Close", the heading of the row of anchor skills — are the package's own table in `en` and `ru`; the strings and the icons are in the words, icons and look below.
 
 **An example** — the module `example/fair-shares` of the states above, with its synthetic response of `GetSkillMap`:
 
@@ -252,7 +255,7 @@ The words — the word for tier in a heading, the number mastered, the legend's 
 
 ### 3.5. Ranks
 
-- **There are no ranks on the map** — neither for a skill, nor for a module, nor for a learner. The map speaks of mastery by the five states on the map, and for the adult also by the mastery band, by its title from the module manifest. A rank is "a step by which the display names mastery", in the glossary of `spec`, and what this step is in NovaTrail is decided by О-13.
+- **There are no ranks on the map** — neither for a skill, nor for a module, nor for a learner. The map speaks of mastery by the six states on the map, and for the adult also by the mastery band, by its title from the module manifest. A rank is "a step by which the display names mastery", in the glossary of `spec`, and what this step is in NovaTrail is decided by О-13.
 - **What О-13 holds of the map's detailing:**
   - there can be no overall rank of a learner: the level is per module, and the scales of the modules do not add up;
   - a module's rank is the number of the band in which the module's level stands, "rank k of N", a number without a name, as MathTrail tells its ranks ([`SPEC.md` of `mathtrail-standalone` at c6cbeb2](https://github.com/mathtrail/mathtrail-standalone/blob/c6cbeb2/SPEC.md)). There is no module level in `GetSkillMap`: it needs a field of the contract and a rule of `learner-model`;
@@ -266,7 +269,7 @@ The words — the word for tier in a heading, the number mastered, the legend's 
 - The names of the tiers are the optional list `tiers` in the graph, in the explanation language: the first name is that of tier 1. A tier without a name is shown by its number, and a name beyond the last tier names nothing.
 - The tiers are computed by `module-kit` when it builds the package, and it puts them into the canonical view, `skill_tiers`; the tier vectors are in `format/vectors/tiers/` of `spec`. The tiers reach the map from `api` in the response of `GetSkillGraph`, beside the graph's open view. The map does not compute tiers.
 - The graph is not fitted to the map's drawing, as MathTrail kept its chains within the three layers of its map ([`SPEC.md` of `mathtrail-standalone` at c6cbeb2](https://github.com/mathtrail/mathtrail-standalone/blob/c6cbeb2/SPEC.md)). The map may fold the distant tiers into a row instead, which is deferred — Д3 in [run/DEBT.md](../run/DEBT.md).
-- In the first slice there are few tiers: 3 in `grade-3-math`, 4 in `english-essays` (`modules`, `main` 6d061e9) and 3 in the example of olympiad mathematics in the format (`spec/format/vectors/tiers/olympiad-math.yaml`).
+- In the first slice there are few tiers: 3 in `olympiad-tasks-1` and `olympiad-math`, 4 in `english-essays` (`modules`, `v0.2.22` 4561af3) and 3 in the example of olympiad mathematics in the format (`spec/format/vectors/tiers/olympiad-math.yaml`).
 
 ### 3.7. Build, dependencies and publishing
 
@@ -300,6 +303,7 @@ The standard is WCAG 2.2 AA with 2.5.5 and 2.3.3.
 | "in progress" | In progress | «В работе» |
 | "ready to start" | Ready to start | «Можно начинать» |
 | "locked" | Locked | «Ещё закрыт» |
+| "needs the tutor" | Needs the tutor | «Нужен наставник» |
 | "feedback by criteria" | Feedback by criteria | «Отзыв по критериям» |
 | "not assessed" | Not assessed | «Без оценки» |
 | "held" | Held | «Владеет» |
@@ -321,14 +325,15 @@ The standard is WCAG 2.2 AA with 2.5.5 and 2.3.3.
 | "Close" | Close | «Закрыть» |
 | "Practise" | Practise | «Заниматься» |
 | "Waits for" | Waits for: {skills} | «Ждёт: {skills}» |
+| why a skill needs the tutor, under the legend and in the card | Its tasks need the tutor, not open for this profile yet | «Задачи этого навыка читает наставник — для этого профиля он пока недоступен» |
 | answers | one: {count} answer; other: {count} answers | «one: {count} ответ; few: {count} ответа; many: {count} ответов; other: {count} ответа» |
 | the last practice | Last practised {date} | «Последнее занятие: {date}» |
 | the mastery band | Mastery band: {band} | «Полоса освоения: {band}» |
 | the review date | Review on {date} | «Повторить {date}» |
 
-Between the parts of a tile's accessible name stands ", " in both languages. The titles of the module's skills and the names of the tiers are in the module's explanation language, and those of anchor skills are English, with `lang="en"`. The words of the five states and the two marks are shared: they stand in the shared table of words of the UI packages in `spec`, as `src/element/words.ts` has them, and the legend of the module card of `app` shows them too, by the values of `./states`. The map has no other words that another package shows.
+Between the parts of a tile's accessible name stands ", " in both languages. The titles of the module's skills and the names of the tiers are in the module's explanation language, and those of anchor skills are English, with `lang="en"`. The words of the six states, the two marks and the line why a skill needs the tutor are shared: they stand in the shared table of words of the UI packages in `spec`, as `src/element/words.ts` has them, and the legend of the module card of `app` shows them too, by the values of `./states`. The map has no other words that another package shows.
 
-**Icons** are Material Symbols, Rounded, outlined, `material-symbols:<base>-outline-rounded`, from `@iconify-json/material-symbols` at the version of `package.json`; a new version comes only by a row of COORDINATION.md of `spec`, together with `canvas` and `app`, and Dependabot does not raise it. The icons of the five states and the two marks are shared: they stand in the shared table of icons of the UI packages in `spec`, as `src/element/icons.ts` has them, and the module card of `app` shows them too. The three of the holdings of an anchor skill stand for meanings of `skill-map` alone, no value of another package takes an icon of the map, and none is mirrored right to left.
+**Icons** are Material Symbols, Rounded, outlined, `material-symbols:<base>-outline-rounded`, from `@iconify-json/material-symbols` at the version of `package.json`; a new version comes only by a row of COORDINATION.md of `spec`, together with `canvas` and `app`, and Dependabot does not raise it. The icons of the six states and the two marks are shared: they stand in the shared table of icons of the UI packages in `spec`, as `src/element/icons.ts` has them, and the module card of `app` shows them too. The three of the holdings of an anchor skill stand for meanings of `skill-map` alone, no value of another package takes an icon of the map, and none is mirrored right to left.
 
 | Meaning | Base |
 |---|---|
@@ -337,6 +342,7 @@ Between the parts of a tile's accessible name stands ", " in both languages. The
 | "in progress" | `timelapse` |
 | "ready to start" | `lock-open-right` |
 | "locked" | `lock` |
+| "needs the tutor" | `hourglass-empty` |
 | "feedback by criteria" | `rate-review` |
 | "not assessed" | `remove-done` |
 | "held" | `verified` |
@@ -350,7 +356,7 @@ The icon stands before the word — on the tile and in the card —, is hidden f
 - `--novatrail-skill-map-ink` — the text on the paper: the headings, the legend, the card, `#1d1d1f`;
 - `--novatrail-skill-map-accent` — the ring of the chosen tile, the chain's lines, "Practise" and the focus ring; `#1d4ed8`, 6.7:1 against white;
 - the default stands at each `var()`, not in `:host`. An invalid value does not give the default: the property computes to `unset`, the text takes the host's color, and the background is transparent;
-- each state, mark and holding has colours of its own, the package's, in `src/element/styles.ts`: a fill, a frame and the colour of its word and icon, each word 4.5:1 at least on its fill; the squares of the tiers and the legend have the colours of `app`'s module card. The text of a tile and a chip is the package's own `#1d1d1f`, not the ink, which a dark theme would make light on the light fills. A dimmed tile is `#fafafb` with its text `#6e6e73`, 4.9:1. An anchor skill's tile has a dashed frame;
+- each state, mark and holding has colours of its own, the package's, in `src/element/styles.ts`: a fill, a frame and the colour of its word and icon, each word 4.5:1 at least on its fill; the squares of the tiers and the legend have the colours of `app`'s module card. The text of a tile, a chip and the card's grey plate is the package's own `#1d1d1f`, not the ink, which a dark theme would make light on the light fills. A skill that needs the tutor has the colours of a locked one, and its square a ring, as on `app`'s card. A dimmed tile is `#fafafb` with its text `#6e6e73`, 4.9:1. An anchor skill's tile has a dashed frame;
 - in the forced colors mode the colors are the system ones: the tiles, the chips and "Practise" — ButtonFace, ButtonText and ButtonBorder, the chosen tile — Highlight and HighlightText, the chain's tiles — a Highlight border, the dimmed — GrayText, the map, the headings and the card — Canvas and CanvasText, the lines GrayText and the chain's Highlight.
 
 The package checks the contrast of the defaults itself, by axe-core in the tests. The contrast of a theme that the consumer sets is the consumer's: `app` checks its own colors.
