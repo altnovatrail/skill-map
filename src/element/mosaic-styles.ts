@@ -356,9 +356,10 @@ dialog.pop[data-sheet]::backdrop {
   color: ${grey};
   font-size: 0.8125rem;
 }
+/* The actions one under the other, each the window's width, as the mockup stands them. */
 .acts {
-  display: flex;
-  flex-wrap: wrap;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: 0.5rem;
 }
 .go {
