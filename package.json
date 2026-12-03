@@ -17,17 +17,27 @@
       "types": "./lib/element/index.d.ts",
       "default": "./lib/element/index.js"
     },
+    "./mosaic": {
+      "types": "./lib/element/mosaic.d.ts",
+      "default": "./lib/element/mosaic.js"
+    },
     "./states": {
       "types": "./lib/core/skill-states.d.ts",
       "default": "./lib/core/skill-states.js"
+    },
+    "./mosaic-counts": {
+      "types": "./lib/core/mosaic-counts.d.ts",
+      "default": "./lib/core/mosaic-counts.js"
     }
   },
   "sideEffects": [
     "./lib/element/index.js",
-    "./src/element/index.ts"
+    "./lib/element/mosaic.js",
+    "./src/element/index.ts",
+    "./src/element/mosaic.ts"
   ],
   "devDependencies": {
-    "@altnovatrail/contracts": "0.23.4",
+    "@altnovatrail/contracts": "0.25.1",
     "@biomejs/biome": "2.6.8",
     "@iconify-json/material-symbols": "1.2.99",
     "@iconify/utils": "3.1.7",
@@ -42,6 +52,6 @@
     "yaml": "2.9.1"
   },
   "dependencies": {
-    "@altnovatrail/spec": "0.23.4"
+    "@altnovatrail/spec": "0.25.1"
   }
 }

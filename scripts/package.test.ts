@@ -1,9 +1,9 @@
 import { expect, test } from "vitest";
 import {
   contractsProblems,
+  domFreeProblems,
   manifestProblems,
   packProblems,
-  statesProblems,
   withoutComments,
 } from "./package.ts";
 
@@ -18,6 +18,10 @@ const build = [
   "lib/element/index.d.ts",
   "lib/core/skill-states.js",
   "lib/core/skill-states.d.ts",
+  "lib/element/mosaic.js",
+  "lib/element/mosaic.d.ts",
+  "lib/core/mosaic-counts.js",
+  "lib/core/mosaic-counts.d.ts",
 ];
 
 test("the build, package.json, README.md, LICENSE and NOTICE are what the package takes", () => {
@@ -53,17 +57,28 @@ test("a package without its license, its notice or the build of an entry point i
     "npm pack leaves out NOTICE",
     "npm pack leaves out lib/element/index.js",
     "npm pack leaves out lib/element/index.d.ts",
+    "npm pack leaves out lib/element/mosaic.js",
+    "npm pack leaves out lib/element/mosaic.d.ts",
     "npm pack leaves out lib/core/skill-states.js",
     "npm pack leaves out lib/core/skill-states.d.ts",
+    "npm pack leaves out lib/core/mosaic-counts.js",
+    "npm pack leaves out lib/core/mosaic-counts.d.ts",
   ]);
 });
 
 const element = { types: "./lib/element/index.d.ts", default: "./lib/element/index.js" };
 const states = { types: "./lib/core/skill-states.d.ts", default: "./lib/core/skill-states.js" };
-const exports = { ".": element, "./states": states };
-const sideEffects = ["./lib/element/index.js", "./src/element/index.ts"];
+const mosaic = { types: "./lib/element/mosaic.d.ts", default: "./lib/element/mosaic.js" };
+const counts = { types: "./lib/core/mosaic-counts.d.ts", default: "./lib/core/mosaic-counts.js" };
+const exports = { ".": element, "./mosaic": mosaic, "./states": states, "./mosaic-counts": counts };
+const sideEffects = [
+  "./lib/element/index.js",
+  "./lib/element/mosaic.js",
+  "./src/element/index.ts",
+  "./src/element/mosaic.ts",
+];
 
-test("the element and ./states are the entry points, and the registration is the one side effect", () => {
+test("the two elements, ./states and ./mosaic-counts are the entry points, and the registrations the side effects", () => {
   expect(manifestProblems({ exports, sideEffects })).toEqual([]);
 });
 
@@ -74,12 +89,14 @@ test("the DOM-free part as an entry point, or an entry point elsewhere or missin
       sideEffects,
     }),
   ).toEqual([
-    "package.json exports ./core, besides the element's and ./states",
+    "package.json exports ./core, besides the four entry points",
     `package.json's entry point "." is not ${JSON.stringify(element)}`,
+    `package.json's entry point "./mosaic" is not ${JSON.stringify(mosaic)}`,
     `package.json's entry point "./states" is not ${JSON.stringify(states)}`,
+    `package.json's entry point "./mosaic-counts" is not ${JSON.stringify(counts)}`,
   ]);
   expect(
-    manifestProblems({ exports: { ".": element, "./states": "./lib/core/index.js" }, sideEffects }),
+    manifestProblems({ exports: { ...exports, "./states": "./lib/core/index.js" }, sideEffects }),
   ).toEqual([`package.json's entry point "./states" is not ${JSON.stringify(states)}`]);
 });
 
@@ -93,8 +110,7 @@ test("exports that is no object of entry points is one problem, not one per char
 });
 
 test("sideEffects that leaves out the entry, or says there are none, is a problem", () => {
-  const problem =
-    'package.json\'s sideEffects is not ["./lib/element/index.js","./src/element/index.ts"]';
+  const problem = `package.json's sideEffects is not ${JSON.stringify(sideEffects)}`;
   expect(manifestProblems({ exports, sideEffects: false })).toEqual([problem]);
   expect(manifestProblems({ exports, sideEffects: ["./lib/element/main.js"] })).toEqual([problem]);
   expect(manifestProblems({ exports, sideEffects: ["./lib/element/index.js"] })).toEqual([problem]);
@@ -129,7 +145,7 @@ test("./states that imports, at any depth, only the DOM-free part is no problem"
     ["lib/core/map/rule.js", 'import "../states.js";'],
     ["lib/element/index.js", 'import "../core/index.js";'],
   ]);
-  expect(statesProblems(files)).toEqual([]);
+  expect(domFreeProblems(files)).toEqual([]);
 });
 
 test("./states that reaches the element, another package or a file not built is a problem", () => {
@@ -137,7 +153,7 @@ test("./states that reaches the element, another package or a file not built is 
     ["lib/core/skill-states.js", 'import { mapStates } from "./states.js";\nimport("./late.js");'],
     ["lib/core/states.js", 'import { TAG } from "../element/index.js";\nimport "yaml";'],
   ]);
-  expect(statesProblems(files)).toEqual([
+  expect(domFreeProblems(files)).toEqual([
     "lib/core/states.js imports lib/element/index.js, outside the DOM-free part lib/core/",
     "lib/core/states.js imports yaml, and ./states takes no other package",
     "./states imports lib/core/late.js, which is not built",
@@ -152,7 +168,9 @@ test("./states: what a comment names does not count, and a module by a computed 
     ],
     ["lib/core/states.js", 'const name = "../element/index.js";\nawait import(name);'],
   ]);
-  expect(statesProblems(files)).toEqual(["lib/core/states.js imports a module by a computed name"]);
+  expect(domFreeProblems(files)).toEqual([
+    "lib/core/states.js imports a module by a computed name",
+  ]);
 });
 
 test("./states: import( with a literal after space is no computed name", () => {
@@ -160,10 +178,24 @@ test("./states: import( with a literal after space is no computed name", () => {
     ["lib/core/skill-states.js", 'await import( "./states.js");'],
     ["lib/core/states.js", ""],
   ]);
-  expect(statesProblems(files)).toEqual([]);
+  expect(domFreeProblems(files)).toEqual([]);
 });
 
 test("comments go, blocks and whole lines, an unclosed block to the end; code stays", () => {
   expect(withoutComments('a /* x\n y */ b\n  // c "d"\ne // f')).toBe("a  b\ne // f");
   expect(withoutComments("a /* never closed\nimport 'x';")).toBe("a ");
+});
+
+test("./mosaic-counts may import the closed list of areas of @altnovatrail/spec, and nothing else of a package", () => {
+  const files = new Map([
+    ["lib/core/mosaic-counts.js", 'import { mosaic } from "./mosaic.js";'],
+    [
+      "lib/core/mosaic.js",
+      'import AREAS from "@altnovatrail/spec/format/areas.json" with { type: "json" };\nimport "./states.js";',
+    ],
+    ["lib/core/states.js", 'import "@altnovatrail/spec/format/page.json";'],
+  ]);
+  expect(domFreeProblems(files, "mosaic-counts")).toEqual([
+    "lib/core/states.js imports @altnovatrail/spec/format/page.json, and ./mosaic-counts takes no other package",
+  ]);
 });

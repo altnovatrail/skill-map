@@ -29,7 +29,7 @@ export { sha256Of };
 /** The release of modules whose index is pinned, and the file of it. */
 export const MODULES = {
   repository: "modules",
-  tag: "v0.2.22",
+  tag: "v0.2.23",
   file: "module-index.json",
 } as const;
 /** Where `just demo-pin` downloads the index and its bundle, and removes them after. */
@@ -59,6 +59,8 @@ export interface DemoGraph {
   readonly source: string;
   readonly graph: Readonly<Record<string, unknown>>;
   readonly tiers: Readonly<Record<string, number>>;
+  /** The area of each skill, `skill_areas` of the package: empty for a vector and an older package. */
+  readonly areas: Readonly<Record<string, string>>;
   /** The module's manifest; a vector has none, and the page gives it one. */
   readonly manifest: Readonly<Record<string, unknown>> | null;
 }
@@ -122,7 +124,7 @@ export function openPackage(
   inventory: Uint8Array,
   server: Uint8Array,
   digest: string,
-): Pick<DemoGraph, "manifest" | "graph" | "tiers"> {
+): Pick<DemoGraph, "manifest" | "graph" | "tiers" | "areas"> {
   if (`sha256:${sha256Of(inventory)}` !== digest) {
     throw new Error(`inventory.json is not the package ${digest} the index names`);
   }
@@ -132,15 +134,16 @@ export function openPackage(
   if (`sha256:${sha256Of(server)}` !== parts.server_part?.digest) {
     throw new Error(`server.json of ${digest} is not the server part its inventory names`);
   }
-  const { manifest, skill_graph, skill_tiers } = JSON.parse(
+  const { manifest, skill_graph, skill_tiers, skill_areas } = JSON.parse(
     Buffer.from(server).toString("utf8"),
   ) as {
     manifest: Record<string, unknown>;
     skill_graph: Record<string, unknown>;
     skill_tiers: Record<string, number>;
+    skill_areas?: Record<string, string>;
   };
   const { retired_skills: _retired, ...graph } = skill_graph;
-  return { manifest, graph, tiers: skill_tiers };
+  return { manifest, graph, tiers: skill_tiers, areas: skill_areas ?? {} };
 }
 
 /** A vector of tiers, its YAML: the skill graph and the tiers the format computes for it. */
@@ -157,6 +160,7 @@ export function vectorOf(name: string, text: string): DemoGraph {
     source: `spec ${FORMAT_RELEASE.tag}, format/vectors/tiers/${name}.yaml`,
     graph: skill_graph,
     tiers: skill_tiers,
+    areas: {},
     manifest: null,
   };
 }

@@ -22,19 +22,23 @@ test("the package has its words in each language of the interface, English and R
   for (const [lang, words] of WORDS) expect(words.lang).toBe(lang);
 });
 
+/** The key of a form of a phrase with a number. */
+const PLURAL = /^(\.evidence|\.tierCount|\.mosaic\.window\.firstMaster)\.[a-z]+$/;
+
 test("each phrase of every language has the places English has, and a form other", () => {
   const english = phrases(wordsFor("en"));
   for (const words of WORDS.values()) {
     for (const [key, text] of phrases(words)) {
       // A form of a phrase with a number has the places of English's other.
-      const base = key.replace(/^(\.evidence|\.tierCount)\.[a-z]+$/, "$1.other");
+      const base = key.replace(PLURAL, "$1.other");
       expect(places(text), `${words.lang}${key}`).toEqual(places(english.get(base) ?? ""));
     }
     for (const key of english.keys()) {
-      if (!/^\.(evidence|tierCount)\./.test(key)) expect(phrases(words).has(key), key).toBe(true);
+      if (!PLURAL.test(key)) expect(phrases(words).has(key), key).toBe(true);
     }
     expect(words.evidence.other).toBeDefined();
     expect(words.tierCount.other).toBeDefined();
+    expect(words.mosaic.window.firstMaster.other).toBeDefined();
   }
 });
 

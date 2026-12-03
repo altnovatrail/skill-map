@@ -3,11 +3,15 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>novatrail-skill-map, by hand</title>
+<title>novatrail-skill-map and novatrail-skill-mosaic, by hand</title>
 <!-- The page to try the map on by hand: a graph of the tests' example, one of eight tiers,
      the modules of the first slice and spec's vectors of tiers; the view, the language, the
      state, the theme, the level of headings and the width the page gives the element; and the
-     skills chosen, as skillchoose tells them. It keeps nothing. -->
+     skills chosen, as skillchoose tells them; and the mosaic of areas of the first slice's
+     modules, with its state, the month's start, the goal, the skills with no tasks and who may
+     change the goal, the cell selected, as skillselect tells it, and what a skill's window asked
+     for, as skillchoose and skillgoal tell it; the goal follows the window's star, a full goal
+     aside. It keeps nothing. -->
 <style>
   body { margin: 0; padding: 16px; background: #f4f4f1; color: #1d1d1b;
          font: 16px/1.45 system-ui, -apple-system, "Segoe UI", sans-serif; }
@@ -18,9 +22,11 @@
   select { font: inherit; min-height: 44px; padding: 4px 8px; }
   #source { font-size: 0.875em; margin: 0 0 12px; }
   #frame { margin: 0 0 16px; }
-  #frame.narrow { width: 320px; }
+  #frame.narrow, #mosaic-frame.narrow { width: 320px; }
+  #mosaic-frame { margin: 0 0 16px; padding: 12px; background: #f2f2f7; border-radius: 18px; }
+  body.dark #mosaic-frame { background: #111316; }
   /* The dark theme: the element's custom properties, which its shadow tree inherits. */
-  body.dark novatrail-skill-map { --novatrail-skill-map-paper: #24272d;
+  body.dark :is(novatrail-skill-map, novatrail-skill-mosaic) { --novatrail-skill-map-paper: #24272d;
     --novatrail-skill-map-ink: #f1f1ec; --novatrail-skill-map-accent: #8fb4ff; }
   #chosen { font-size: 0.875em; }
 </style>
@@ -59,6 +65,38 @@
   <div id="frame"><novatrail-skill-map></novatrail-skill-map></div>
   <h2>Chosen to practise</h2>
   <ol id="chosen"></ol>
+  <h2>The mosaic of areas</h2>
+  <form>
+    <label>State <select id="mosaic-state">
+      <option value="new">New learner: no answers</option>
+      <option value="on-the-way" selected>On the way</option>
+      <option value="mastered">Everything mastered</option>
+    </select></label>
+    <label>Month <select id="mosaic-month">
+      <option value="yes">with its start: +N this month</option>
+      <option value="no">a profile younger than a month</option>
+    </select></label>
+    <label>Goal <select id="mosaic-goal">
+      <option value="two">Logic, then a locked skill</option>
+      <option value="full">Full: and a skill ready to start</option>
+      <option value="mastered">Full: and a skill mastered since</option>
+      <option value="none">none</option>
+    </select></label>
+    <label>Tasks <select id="mosaic-tutor">
+      <option value="no">every skill has tasks</option>
+      <option value="yes">two skills need the tutor</option>
+    </select></label>
+    <label>Goal changes <select id="mosaic-goal-edit">
+      <option value="open">the owner: at once</option>
+      <option value="pin">behind the PIN</option>
+      <option value="">nobody</option>
+    </select></label>
+  </form>
+  <p id="mosaic-source"></p>
+  <div id="mosaic-frame"><novatrail-skill-mosaic></novatrail-skill-mosaic></div>
+  <p id="selected">Selected: none</p>
+  <h2>Asked for by a skill's window</h2>
+  <ol id="asked"></ol>
 </main>
 <script type="module" src="./main.ts"></script>
 </body>

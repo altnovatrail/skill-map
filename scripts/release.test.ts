@@ -18,6 +18,10 @@ const archive: Packed = {
     { path: "lib/element/index.d.ts" },
     { path: "lib/core/skill-states.js" },
     { path: "lib/core/skill-states.d.ts" },
+    { path: "lib/element/mosaic.js" },
+    { path: "lib/element/mosaic.d.ts" },
+    { path: "lib/core/mosaic-counts.js" },
+    { path: "lib/core/mosaic-counts.d.ts" },
   ],
 };
 

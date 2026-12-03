@@ -20,7 +20,7 @@ The NovaTrail skill map: a UI package that draws a module's skill graph — its 
 A component of [NovaTrail](https://github.com/altnovatrail/spec), a universal open platform for adaptive learning, interactive lessons and AI tutoring. Its card is in the [architecture](https://github.com/altnovatrail/spec/blob/main/docs/architecture.md) of spec, and its links are these:
 
 - **api** prepares the data it draws: the skill graph and its tiers, and the learner model's state of each skill, which learner-model computes inside api;
-- **app** takes that data from api, hands it to the map and builds the package in as the web component `<novatrail-skill-map>`, from npm under `@altnovatrail`; site later gets a build of its own;
+- **app** takes that data from api, hands it to the map and builds the package in as the web components `<novatrail-skill-map>`, a module's map, and `<novatrail-skill-mosaic>`, the cognitive map's mosaic of areas, from npm under `@altnovatrail`; site later gets a build of its own;
 - **spec** holds the module format and the contracts whose types the map reads.
 
 Its own documents, its decisions and its plan are in [docs/](docs/README.md).

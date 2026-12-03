@@ -12,11 +12,16 @@ export function viewOf(attribute: string | null): View | null {
   return attribute === "learner" || attribute === "adult" ? attribute : null;
 }
 
-/** The level of the bands' headings an attribute `heading-level` names: 2 to 6, and otherwise 3. */
-export function headingLevel(attribute: string | null): 2 | 3 | 4 | 5 | 6 {
+/**
+ * The level of the headings an attribute `heading-level` names: 2 to 6, and otherwise the
+ * element's own, 3 for the bands of the module map.
+ */
+export function headingLevel(attribute: string | null, otherwise: 2 | 3 = 3): 2 | 3 | 4 | 5 | 6 {
   switch (attribute) {
     case "2":
       return 2;
+    case "3":
+      return 3;
     case "4":
       return 4;
     case "5":
@@ -24,7 +29,7 @@ export function headingLevel(attribute: string | null): 2 | 3 | 4 | 5 | 6 {
     case "6":
       return 6;
     default:
-      return 3;
+      return otherwise;
   }
 }
 
@@ -45,4 +50,13 @@ export function languageOf(attribute: string | null, known: ReadonlySet<string>)
     range = cut > 0 ? range.slice(0, cut) : "";
   }
   return null;
+}
+
+/**
+ * Whether the viewer of the mosaic may change the goal for the tutor, by the attribute `goal-edit`:
+ * `open` at once, `pin` behind the PIN, and without it or with another value not at all — no star
+ * in a skill's window, so a mistake of the consumer offers no change of the goal.
+ */
+export function goalEditOf(attribute: string | null): "open" | "pin" | null {
+  return attribute === "open" || attribute === "pin" ? attribute : null;
 }

@@ -14,6 +14,8 @@ export interface Choice {
   readonly source: string;
   readonly graph: SkillGraph;
   readonly tiers: Readonly<Record<string, number>>;
+  /** The area of each skill, as a package gives it: empty for a graph of the page's own. */
+  readonly areas: Readonly<Record<string, string>>;
   readonly manifest: Manifest;
 }
 
@@ -37,6 +39,7 @@ export const CHOICES: readonly Choice[] = [
     source: "the tests' example, from docs/architecture.md",
     graph: GRAPH,
     tiers: TIERS,
+    areas: {},
     manifest: manifestOf(MODULE, "Fair shares"),
   },
   {
@@ -44,6 +47,7 @@ export const CHOICES: readonly Choice[] = [
     source: "the page's own, its tiers by the format's rule",
     graph: EIGHT_TIERS,
     tiers: tiersOf(EIGHT_TIERS),
+    areas: {},
     manifest: manifestOf("example/eight-tiers", "Eight tiers"),
   },
   ...loaded.map((graph) => ({
