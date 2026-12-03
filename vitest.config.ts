@@ -13,6 +13,7 @@ import { defaultExclude, defineConfig } from "vitest/config";
 const FORCED_COLOURS = [
   "src/element/forced-colors.test.ts",
   "src/element/mosaic-forced-colors.test.ts",
+  "src/element/week-forced-colors.test.ts",
 ];
 
 /** The engines the element is tested in. */

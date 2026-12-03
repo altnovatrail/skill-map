@@ -6,7 +6,9 @@
 // skills with no tasks and right to change the goal its controls choose, in the same language,
 // theme and width; the cell selected is shown as skillselect tells it, and what a skill's window
 // asks for as skillchoose and skillgoal tell it. The star changes the page's goal, as app would
-// after SetGoal; a full goal's change only is listed. The page keeps nothing once it is closed.
+// after SetGoal; a full goal's change only is listed. Last the map of a week of the same modules in
+// the mosaic's state, the week before it chosen, with the row pressed as areaselect tells it and
+// what the week gave as the week's counts give it. The page keeps nothing once it is closed.
 
 import "../src/element/index.js";
 import "../src/element/mosaic.js";
@@ -14,9 +16,13 @@ import { MODULE } from "../src/core/fair-shares.fixture.js";
 import { goalItem } from "../src/core/mosaic.fixture.js";
 import { type NovatrailSkillMap, TAG } from "../src/element/index.js";
 import { MOSAIC_TAG, type NovatrailSkillMosaic } from "../src/element/mosaic.js";
+import "../src/element/week.js";
+import { weekCounts } from "../src/core/mosaic-counts.js";
+import { type NovatrailSkillWeek, WEEK_TAG } from "../src/element/week.js";
 import { CHOICES } from "./graphs.js";
 import { FIRST_SLICE, type MosaicGoal, type MosaicPreset, mosaicData } from "./mosaic-data.js";
 import { PRESETS, type Preset, stateOf } from "./states.js";
+import { type WeekChoice, weekData } from "./week-data.js";
 
 const element = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
 const map = document.querySelector(TAG) as NovatrailSkillMap;
@@ -33,6 +39,11 @@ const month = element<HTMLSelectElement>("mosaic-month");
 const goal = element<HTMLSelectElement>("mosaic-goal");
 const tutor = element<HTMLSelectElement>("mosaic-tutor");
 const goalEdit = element<HTMLSelectElement>("mosaic-goal-edit");
+const week = document.querySelector(WEEK_TAG) as NovatrailSkillWeek;
+const weekChoice = element<HTMLSelectElement>("week-choice");
+const weekArea = element<HTMLSelectElement>("week-area");
+/** The area whose row is pressed: the control's choice, or the learner's last press. */
+let pressed: string | null = weekArea.value === "" ? null : weekArea.value;
 
 graph.append(...CHOICES.map(({ name }, i) => new Option(name, String(i))));
 state.append(...Object.entries(PRESETS).map(([key, title]) => new Option(title, key)));
@@ -80,9 +91,39 @@ function drawLook(): void {
     if (value === "") map.removeAttribute(name);
     else map.setAttribute(name, value);
   }
+  if (lang.value === "") week.removeAttribute("lang");
+  else week.setAttribute("lang", lang.value);
   document.body.classList.toggle("dark", theme.value === "dark");
   element("frame").classList.toggle("narrow", width.value === "narrow");
   element("mosaic-frame").classList.toggle("narrow", width.value === "narrow");
+  element("week-frame").classList.toggle("narrow", width.value === "narrow");
+}
+
+/**
+ * The map of a week: the mosaic's state as this week, against the week before as chosen, and what
+ * the week gave, as app's week bar would say it from the same counts.
+ */
+function drawWeek(): void {
+  const now = new Date();
+  const data = weekData(
+    CHOICES,
+    mosaicState.value as MosaicPreset,
+    weekChoice.value as WeekChoice,
+    now,
+  );
+  week.modules = data.modules;
+  week.week = data.week;
+  week.previousWeek = data.previousWeek;
+  week.goal = data.goal;
+  week.area = pressed;
+  element("week-pressed").textContent = `Pressed: ${pressed ?? "none"}`;
+  const { gained } = weekCounts(data.modules, data.week, data.previousWeek, data.goal, now);
+  element("week-gained").textContent =
+    gained === null
+      ? "The first week: nothing to tell what it gave by."
+      : gained.length === 0
+        ? "Nothing new this week."
+        : `+${gained.length} this week: ${gained.join(", ")}`;
 }
 
 /** The mosaic's data, from the first slice's modules in the state, month and goal chosen. */
@@ -108,6 +149,22 @@ for (const control of [graph, state]) control.addEventListener("change", drawDat
 for (const control of [mosaicState, month, goal, tutor]) {
   control.addEventListener("change", drawMosaic);
 }
+for (const control of [mosaicState, weekChoice]) {
+  control.addEventListener("change", drawWeek);
+}
+weekArea.addEventListener("change", () => {
+  pressed = weekArea.value === "" ? null : weekArea.value;
+  drawWeek();
+});
+// A press of an area the control does not name adds it there, so the two keep one choice.
+week.addEventListener("areaselect", (event) => {
+  pressed = event.detail.area;
+  if (![...weekArea.options].some((option) => option.value === pressed)) {
+    weekArea.append(new Option(pressed, pressed));
+  }
+  weekArea.value = pressed;
+  element("week-pressed").textContent = `Pressed: ${pressed}`;
+});
 mosaic.addEventListener("skillselect", (event) => {
   element("selected").textContent = `Selected: ${event.detail.skill ?? "none"}`;
 });
@@ -138,4 +195,5 @@ map.addEventListener("skillchoose", (event) => {
 });
 drawData();
 drawMosaic();
+drawWeek();
 drawLook();

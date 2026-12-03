@@ -39,7 +39,7 @@ const LOOK: Readonly<Record<string, readonly [string, string, string]>> = {
   locked: ["#e5e5ea", "#636366", "none"],
   "no-tasks": ["#e5e5ea", "#636366", "1.5px solid #aeaeb2"],
   rubric: ["#f7f0fc", "#7a2ea8", "1.5px solid #7a2ea8"],
-  none: ["transparent", "#636366", "1px solid #c7c7cc"],
+  none: ["transparent", "#636366", "1px solid #8e8e93"],
 };
 
 /** The bar's part of each state: the mockup's, each 3:1 against the card. */
@@ -425,12 +425,20 @@ dialog.pop[data-sheet]::backdrop {
 }
 `;
 
-const looks = Object.entries(LOOK)
-  .map(
-    ([state, [fill, word, frame]]) =>
-      `:is(.sq, .tag-sq, .sw)[data-state="${state}"] { background: ${fill}; color: ${word}; border: ${frame}; }`,
-  )
-  .join("\n");
+/**
+ * The rules that give a square of the selector its state's fill, icon colour and frame, by its
+ * `data-state`: one table for the mosaic's cells and the map of a week's, so the two never part.
+ */
+export function cellLooks(selector: string): string {
+  return Object.entries(LOOK)
+    .map(
+      ([state, [fill, word, frame]]) =>
+        `${selector}[data-state="${state}"] { background: ${fill}; color: ${word}; border: ${frame}; }`,
+    )
+    .join("\n");
+}
+
+const looks = cellLooks(":is(.sq, .tag-sq, .sw)");
 const bars = Object.entries(BAR)
   .map(([state, colour]) => `.bar > [data-state="${state}"] { background: ${colour}; }`)
   .join("\n");

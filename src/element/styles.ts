@@ -53,7 +53,7 @@ const DOT: Readonly<Record<string, string>> = {
   locked: "background: #e5e5ea;",
   "no-tasks": "background: #e5e5ea; box-shadow: inset 0 0 0 1.5px #aeaeb2;",
   rubric: "background: #d9b3f0;",
-  none: "border: 1px solid #c7c7cc;",
+  none: "border: 1px solid #8e8e93;",
 };
 
 const looks = Object.entries(LOOK)

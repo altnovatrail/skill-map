@@ -116,3 +116,45 @@ document.addEventListener("skillselect", (event) => (event.detail.skill = null))
 const counts: MosaicCounts = mosaicCounts(modules, cognitiveMap, goal, new Date());
 const gain: number | null = counts.gain;
 console.log(gain, counts.areas[0]?.code, counts.goal[0]?.kind);
+
+// The map of a week: its name gives its type, its properties the contract's types, and its event
+// holds on the element and on the document alike; the week's counts take the same data.
+import "@altnovatrail/skill-map/week";
+import type { HistoryWeek } from "@altnovatrail/contracts/novatrail/api/v1/progress_pb.js";
+import { type WeekCounts, weekCounts } from "@altnovatrail/skill-map/mosaic-counts";
+import type {
+  AreaSelect,
+  AreaSelectEvent,
+  NovatrailSkillWeek,
+  MosaicModule as WeekModule,
+} from "@altnovatrail/skill-map/week";
+
+declare const week: HistoryWeek;
+declare const weekBefore: HistoryWeek | undefined;
+
+const weekModules: WeekModule[] = modules;
+const weekMap: NovatrailSkillWeek = document.createElement("novatrail-skill-week");
+weekMap.modules = weekModules;
+weekMap.week = week;
+weekMap.previousWeek = weekBefore ?? null;
+weekMap.goal = goal;
+weekMap.area = "logic";
+weekMap.area = null;
+weekMap.week = null;
+weekMap.addEventListener("areaselect", (event) => {
+  const pressed: AreaSelectEvent = event;
+  const area: string = pressed.detail.area;
+  console.log(area);
+});
+document.addEventListener("areaselect", (event) => {
+  const detail: AreaSelect = event.detail;
+  console.log(detail.area);
+});
+// @ts-expect-error The week is the contract's, not any object.
+weekMap.week = { modules: [] };
+// @ts-expect-error The detail is read only.
+document.addEventListener("areaselect", (event) => (event.detail.area = "logic"));
+
+const weekly: WeekCounts = weekCounts(modules, week, weekBefore ?? null, goal, new Date());
+const gained: readonly string[] | null = weekly.gained;
+console.log(gained?.length, weekly.mastered, weekly.areas[0]?.gained);

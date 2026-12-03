@@ -304,6 +304,16 @@ describe("the look", () => {
     expect(cell("Draw shares").querySelector("svg")).toBeNull();
   });
 
+  test("a skill not assessed is a square of no fill framed in grey, 3:1 on the card", async () => {
+    await mountMosaic();
+    const style = getComputedStyle(cell("Draw shares").querySelector(".sq") as Element);
+    expect([style.backgroundColor, style.borderTopColor, style.borderTopWidth]).toEqual([
+      "rgba(0, 0, 0, 0)",
+      "rgb(142, 142, 147)",
+      "1px",
+    ]);
+  });
+
   test("two columns of areas where two of 360 px fit, one below, and nothing wider than the mosaic", async () => {
     const frame = document.createElement("div");
     document.body.append(frame);

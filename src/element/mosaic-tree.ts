@@ -104,7 +104,7 @@ export class MosaicTree {
     mosaic.areas.forEach((area, index) => {
       keepAreas.add(area.code);
       const nodes = this.#area(area.code, data.headingLevel);
-      this.#place(this.#areas, nodes.section, previous);
+      place(this.#areas, nodes.section, previous);
       previous = nodes.section;
 
       nodes.section.classList.toggle("goal", area.goal !== null);
@@ -148,7 +148,7 @@ export class MosaicTree {
       area.cells.forEach((cell, at) => {
         keepCells.add(cell.skill);
         const cellNodes = this.#cell(cell.skill);
-        this.#place(nodes.list, cellNodes.item, before);
+        place(nodes.list, cellNodes.item, before);
         before = cellNodes.item;
         const prior = area.cells[at - 1];
         cellNodes.item.classList.toggle("next", prior !== undefined && prior.tier !== cell.tier);
@@ -203,18 +203,6 @@ export class MosaicTree {
       { card, areas: this.#areas },
       null,
     );
-  }
-
-  /** Puts a node right after another, or first, moving it only when it is not there yet. */
-  #place(parent: Element, node: Element, after: Element | null): void {
-    const want = after === null ? parent.firstElementChild : after.nextElementSibling;
-    if (want === node) return;
-    // Moving a node takes the focus off it: it is given back.
-    const root = node.getRootNode();
-    const active = root instanceof ShadowRoot ? root.activeElement : null;
-    const had = active instanceof HTMLElement && node.contains(active);
-    parent.insertBefore(node, want);
-    if (had) active.focus({ preventScroll: true });
   }
 
   /** The nodes of an area, made the first time it is drawn; its heading follows the level. */
@@ -355,4 +343,16 @@ export function areaTitle(code: string, lang: string): string {
         ?.title
     : undefined;
   return titles?.[lang] ?? titles?.en ?? code;
+}
+
+/** Puts a node right after another, or first, moving it only when it is not there yet. */
+export function place(parent: Element, node: Element, after: Element | null): void {
+  const want = after === null ? parent.firstElementChild : after.nextElementSibling;
+  if (want === node) return;
+  // Moving a node takes the focus off it: it is given back.
+  const root = node.getRootNode();
+  const active = root instanceof ShadowRoot ? root.activeElement : null;
+  const had = active instanceof HTMLElement && node.contains(active);
+  parent.insertBefore(node, want);
+  if (had) active.focus({ preventScroll: true });
 }

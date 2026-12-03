@@ -171,6 +171,13 @@ test("each state has its own fill, and its word 4.5:1 on it at least", async () 
   }
 });
 
+test("the legend's square of a skill not assessed is a frame alone, 3:1 on the paper", async () => {
+  await mount();
+  const square = shadow().querySelector('.legend .dot[data-state="none"]') as Element;
+  expect(colour(square, "border-top-color")).toBe("rgb(142, 142, 147)");
+  expect(contrast([142, 142, 147], [255, 255, 255])).toBeGreaterThanOrEqual(3);
+});
+
 test("without state, a skill of verdict has no icon, and the marks keep theirs", async () => {
   await mount({ view: "learner" }, null);
   expect(iconOf(button("Quarters"))).toBeUndefined();

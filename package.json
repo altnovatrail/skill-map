@@ -21,6 +21,10 @@
       "types": "./lib/element/mosaic.d.ts",
       "default": "./lib/element/mosaic.js"
     },
+    "./week": {
+      "types": "./lib/element/week.d.ts",
+      "default": "./lib/element/week.js"
+    },
     "./states": {
       "types": "./lib/core/skill-states.d.ts",
       "default": "./lib/core/skill-states.js"
@@ -33,15 +37,17 @@
   "sideEffects": [
     "./lib/element/index.js",
     "./lib/element/mosaic.js",
+    "./lib/element/week.js",
     "./src/element/index.ts",
-    "./src/element/mosaic.ts"
+    "./src/element/mosaic.ts",
+    "./src/element/week.ts"
   ],
   "devDependencies": {
     "@altnovatrail/contracts": "0.25.1",
-    "@biomejs/biome": "2.6.8",
+    "@biomejs/biome": "2.6.9",
     "@iconify-json/material-symbols": "1.2.99",
     "@iconify/utils": "3.1.7",
-    "@types/node": "24.19.2",
+    "@types/node": "24.19.4",
     "@vitest/browser-playwright": "5.1.2",
     "@vitest/coverage-v8": "5.1.2",
     "axe-core": "4.14.1",

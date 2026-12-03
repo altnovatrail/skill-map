@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>novatrail-skill-map and novatrail-skill-mosaic, by hand</title>
+<title>novatrail-skill-map, novatrail-skill-mosaic and novatrail-skill-week, by hand</title>
 <!-- The page to try the map on by hand: a graph of the tests' example, one of eight tiers,
      the modules of the first slice and spec's vectors of tiers; the view, the language, the
      state, the theme, the level of headings and the width the page gives the element; and the
@@ -11,7 +11,9 @@
      modules, with its state, the month's start, the goal, the skills with no tasks and who may
      change the goal, the cell selected, as skillselect tells it, and what a skill's window asked
      for, as skillchoose and skillgoal tell it; the goal follows the window's star, a full goal
-     aside. It keeps nothing. -->
+     aside; and the map of a week of the same modules, the week before it with skills mastered
+     since, with nothing new or none, and the row pressed, as areaselect tells it. It keeps
+     nothing. -->
 <style>
   body { margin: 0; padding: 16px; background: #f4f4f1; color: #1d1d1b;
          font: 16px/1.45 system-ui, -apple-system, "Segoe UI", sans-serif; }
@@ -22,11 +24,12 @@
   select { font: inherit; min-height: 44px; padding: 4px 8px; }
   #source { font-size: 0.875em; margin: 0 0 12px; }
   #frame { margin: 0 0 16px; }
-  #frame.narrow, #mosaic-frame.narrow { width: 320px; }
-  #mosaic-frame { margin: 0 0 16px; padding: 12px; background: #f2f2f7; border-radius: 18px; }
-  body.dark #mosaic-frame { background: #111316; }
+  #frame.narrow, #mosaic-frame.narrow, #week-frame.narrow { width: 320px; }
+  #mosaic-frame, #week-frame { margin: 0 0 16px; padding: 12px; background: #f2f2f7;
+                               border-radius: 18px; }
+  body.dark :is(#mosaic-frame, #week-frame) { background: #111316; }
   /* The dark theme: the element's custom properties, which its shadow tree inherits. */
-  body.dark :is(novatrail-skill-map, novatrail-skill-mosaic) { --novatrail-skill-map-paper: #24272d;
+  body.dark :is(novatrail-skill-map, novatrail-skill-mosaic, novatrail-skill-week) { --novatrail-skill-map-paper: #24272d;
     --novatrail-skill-map-ink: #f1f1ec; --novatrail-skill-map-accent: #8fb4ff; }
   #chosen { font-size: 0.875em; }
 </style>
@@ -97,6 +100,22 @@
   <p id="selected">Selected: none</p>
   <h2>Asked for by a skill's window</h2>
   <ol id="asked"></ol>
+  <h2>The map of a week</h2>
+  <form>
+    <label>Week <select id="week-choice">
+      <option value="gained">Skills mastered in it, up to three</option>
+      <option value="quiet">Nothing new this week</option>
+      <option value="first">The first week of the history</option>
+    </select></label>
+    <label>Row pressed <select id="week-area">
+      <option value="logic">Logic and reasoning, goal 1</option>
+      <option value="numbers">Numbers and counting</option>
+      <option value="">none</option>
+    </select></label>
+  </form>
+  <div id="week-frame"><novatrail-skill-week></novatrail-skill-week></div>
+  <p id="week-gained"></p>
+  <p id="week-pressed">Pressed: none</p>
 </main>
 <script type="module" src="./main.ts"></script>
 </body>
