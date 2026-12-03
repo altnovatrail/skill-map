@@ -1,21 +1,25 @@
 // The package's entry point ./mosaic: importing it registers <novatrail-skill-mosaic>, the mosaic
 // of areas of the cognitive map — every skill of every module of the profile, each a cell in its
 // area, with the goal for the tutor marked over them. Data comes in by properties, the language and
-// the level of headings by attributes, and the learner's choice of a cell goes out by the event
-// skillselect; there are no methods. It draws nothing until it has the answer of GetCognitiveMap
+// the level of headings and whether the viewer may change the goal by attributes. A cell opens its
+// skill's window inside the element: the selection goes out by the event skillselect, the choice to
+// practise by skillchoose, as the module map's, and the goal's star by skillgoal, which the
+// consumer does; there are no methods. It draws nothing until it has the answer of GetCognitiveMap
 // and the graph of each of its modules: the skeleton while they load and the map of a profile with
 // no module are the consumer's. It keeps nothing of a learner's beyond its memory while it is on
 // the page.
 
 import type { GoalItem } from "@altnovatrail/contracts/novatrail/api/v1/cause_pb.js";
 import type { GetCognitiveMapResponse } from "@altnovatrail/contracts/novatrail/api/v1/progress_pb.js";
-import { headingLevel } from "../core/attributes.js";
+import { goalEditOf, headingLevel } from "../core/attributes.js";
 import { type MosaicModule, mosaic } from "../core/mosaic.js";
+import type { GoalAction } from "../core/skill-window.js";
+import type { SkillChoose, SkillChooseEvent } from "./index.js";
 import { mosaicStyles } from "./mosaic-styles.js";
 import { MosaicTree } from "./mosaic-tree.js";
 import { wordsFor } from "./words.js";
 
-export type { MosaicModule };
+export type { GoalAction, MosaicModule, SkillChoose, SkillChooseEvent };
 
 /** The element's name. */
 export const MOSAIC_TAG = "novatrail-skill-mosaic";
@@ -29,12 +33,26 @@ export interface SkillSelect {
 /** The event the mosaic sends when the learner selects a cell, or lets it go. */
 export type SkillSelectEvent = CustomEvent<SkillSelect>;
 
+/** What skillgoal carries: the skill of the window, and what its goal's button asks for. */
+export interface SkillGoal {
+  /** The skill's full ID. */
+  readonly skill: string;
+  /**
+   * `add`: the skill as the goal's last item; `remove`: the skill out of the goal; `change`: the
+   * goal is full, and its sheet is to open on the skill. Behind the PIN, the PIN comes first.
+   */
+  readonly action: GoalAction;
+}
+
+/** The event the mosaic sends when the goal's button of a skill's window is pressed. */
+export type SkillGoalEvent = CustomEvent<SkillGoal>;
+
 /** The properties set before the element was registered, which hide its accessors. */
 const PROPERTIES = ["modules", "cognitiveMap", "goal", "selected"] as const;
 
 /** The mosaic of areas of a cognitive map: every skill of the profile's modules, by area. */
 export class NovatrailSkillMosaic extends HTMLElement {
-  static readonly observedAttributes = ["lang", "heading-level"];
+  static readonly observedAttributes = ["lang", "heading-level", "goal-edit"];
 
   #modules: readonly MosaicModule[] = [];
   #cognitiveMap: GetCognitiveMapResponse | null = null;
@@ -56,16 +74,18 @@ export class NovatrailSkillMosaic extends HTMLElement {
     }
     const root = this.attachShadow({ mode: "open" });
     root.adoptedStyleSheets = [mosaicStyles()];
-    this.#tree = new MosaicTree(root, (skill) => {
-      this.#selected = skill;
-      this.#schedule();
+    const send = <T>(type: string, detail: T) =>
       this.dispatchEvent(
-        new CustomEvent<SkillSelect>("skillselect", {
-          bubbles: true,
-          composed: true,
-          detail: Object.freeze({ skill }),
-        }),
+        new CustomEvent<T>(type, { bubbles: true, composed: true, detail: Object.freeze(detail) }),
       );
+    this.#tree = new MosaicTree(root, {
+      select: (skill) => {
+        this.#selected = skill;
+        this.#schedule();
+        send<SkillSelect>("skillselect", { skill });
+      },
+      choose: (skill) => send<SkillChoose>("skillchoose", { skill }),
+      goal: (skill, action) => send<SkillGoal>("skillgoal", { skill, action }),
     });
     for (const [name, value] of early) Reflect.set(this, name, value);
   }
@@ -102,8 +122,8 @@ export class NovatrailSkillMosaic extends HTMLElement {
   }
 
   /**
-   * The full ID of the skill whose cell is selected, or null. The learner's tap sets it too; an
-   * assignment sends no event.
+   * The full ID of the skill whose cell is selected and whose window is open, or null. The learner's
+   * tap sets it too; an assignment sends no event.
    */
   get selected(): string | null {
     return this.#selected;
@@ -115,6 +135,15 @@ export class NovatrailSkillMosaic extends HTMLElement {
 
   attributeChangedCallback(): void {
     this.#schedule();
+  }
+
+  connectedCallback(): void {
+    // The window of the selected skill, closed when the element left the page, opens again.
+    this.#schedule();
+  }
+
+  disconnectedCallback(): void {
+    this.#tree.detach();
   }
 
   /** Updates the mosaic once for whatever one task assigned, after it. */
@@ -148,6 +177,13 @@ export class NovatrailSkillMosaic extends HTMLElement {
     this.#drawn = true;
     const drawn = mosaic(this.#modules, map, this.#goal, new Date());
     const titles = new Map<string, { title: string; lang: string }>();
+    const moduleTitles = new Map<string, { title: string; lang: string }>();
+    for (const [id, module] of byId) {
+      moduleTitles.set(id, {
+        title: module.manifest.title ?? id,
+        lang: module.manifest.languages.explanation ?? "",
+      });
+    }
     for (const cell of drawn.cells.values()) {
       const module = byId.get(cell.module);
       titles.set(cell.skill, {
@@ -160,7 +196,10 @@ export class NovatrailSkillMosaic extends HTMLElement {
     this.#tree.render({
       mosaic: drawn,
       titles,
+      modules: moduleTitles,
       selected,
+      goalItems: this.#goal.length,
+      edit: goalEditOf(this.getAttribute("goal-edit")),
       headingLevel: headingLevel(this.getAttribute("heading-level"), 2),
       words: wordsFor(this.getAttribute("lang")),
     });
@@ -183,5 +222,6 @@ declare global {
   }
   interface GlobalEventHandlersEventMap {
     skillselect: SkillSelectEvent;
+    skillgoal: SkillGoalEvent;
   }
 }

@@ -55,8 +55,12 @@ export interface MosaicCell {
   readonly noTasks: boolean;
   /** Whether it teaches an anchor skill of the shared taxonomy, by which modules meet. */
   readonly anchor: boolean;
+  /** The anchor skills it teaches, by ID, in the graph's order. */
+  readonly teaches: readonly string[];
   /** The full IDs of its prerequisites among its module's cells, in the graph's order. */
   readonly prerequisites: readonly string[];
+  /** Its prerequisites that are anchor skills, by ID, in the graph's order. */
+  readonly anchorPrerequisites: readonly string[];
   /** The number of the goal's item that names it, from 1, or null. */
   readonly goal: number | null;
 }
@@ -153,7 +157,7 @@ function areaOf(module: MosaicModule, id: string): string | null {
 }
 
 /** Whether a cell is mastered, its review due or not. */
-function masteredCell(cell: MosaicCell): boolean {
+export function masteredCell(cell: MosaicCell): boolean {
   return cell.shown === "mastered" || cell.shown === "review";
 }
 
@@ -287,6 +291,7 @@ function cellsOf(
     const tier = tiers[id];
     if (!onMap(id) || area === null || shown === null || tier === undefined) continue;
     const source = graph.skills[id];
+    const teaches = [...new Set(source?.teaches ?? [])];
     out.push({
       skill: full(id),
       module: moduleId,
@@ -296,8 +301,15 @@ function cellsOf(
       shown,
       open: skill.open,
       noTasks: skill.noTasks,
-      anchor: (source?.teaches ?? []).length > 0,
+      anchor: teaches.length > 0,
+      teaches,
       prerequisites: (source?.prerequisites ?? []).filter(onMap).map(full),
+      // A prerequisite that is no skill of the module is an anchor skill, as on the module map.
+      anchorPrerequisites: [
+        ...new Set(
+          (source?.prerequisites ?? []).filter((other) => !Object.hasOwn(graph.skills, other)),
+        ),
+      ],
       goal: goalSkills.get(full(id)) ?? null,
     });
   }

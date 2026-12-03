@@ -51,3 +51,12 @@ export function languageOf(attribute: string | null, known: ReadonlySet<string>)
   }
   return null;
 }
+
+/**
+ * Whether the viewer of the mosaic may change the goal for the tutor, by the attribute `goal-edit`:
+ * `open` at once, `pin` behind the PIN, and without it or with another value not at all — no star
+ * in a skill's window, so a mistake of the consumer offers no change of the goal.
+ */
+export function goalEditOf(attribute: string | null): "open" | "pin" | null {
+  return attribute === "open" || attribute === "pin" ? attribute : null;
+}

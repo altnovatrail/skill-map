@@ -1,10 +1,16 @@
 import { expect, test } from "vitest";
-import { headingLevel, languageOf, viewOf } from "./attributes.js";
+import { goalEditOf, headingLevel, languageOf, viewOf } from "./attributes.js";
 
 test("view is learner or adult, and anything else, or nothing, is no view", () => {
   expect(viewOf("learner")).toBe("learner");
   expect(viewOf("adult")).toBe("adult");
   for (const other of [null, "", "Learner", "child", " adult"]) expect(viewOf(other)).toBeNull();
+});
+
+test("the goal is changed at once or behind the PIN, and anything else, or nothing, not at all", () => {
+  expect(goalEditOf("open")).toBe("open");
+  expect(goalEditOf("pin")).toBe("pin");
+  for (const other of [null, "", "Open", "yes", " pin"]) expect(goalEditOf(other)).toBeNull();
 });
 
 test("the level of headings is 2 to 6 as written, and otherwise the element's own, 3 or 2", () => {

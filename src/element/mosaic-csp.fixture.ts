@@ -1,6 +1,7 @@
 // Runs inside a frame whose Content-Security-Policy allows styles and scripts from its own origin
 // alone, as a strict consumer's would: it draws the mosaic of the synthetic cognitive map, selects
-// a cell, and tells the test what the policy refused, on window.cspResult.
+// a cell, which opens its window placed by the script, and tells the test what the policy refused,
+// on window.cspResult.
 
 // The imports are static: Vitest rewrites a dynamic import() into a call of its runner, which this
 // frame does not have.
@@ -31,5 +32,7 @@ const bar = root.querySelector(".bar > span") as HTMLElement;
   grow: getComputedStyle(bar).flexGrow,
   sheets: root.adoptedStyleSheets.length,
   inline: root.querySelectorAll("style").length,
-  selected: root.querySelectorAll('[aria-pressed="true"]').length,
+  selected: root.querySelectorAll('[aria-expanded="true"]').length,
+  window: (root.querySelector("dialog.pop") as HTMLDialogElement).matches(":modal"),
+  placed: (root.querySelector("dialog.pop") as HTMLElement).style.getPropertyValue("--fit") !== "",
 };

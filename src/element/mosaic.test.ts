@@ -185,7 +185,7 @@ describe("what the mosaic draws", () => {
 });
 
 describe("the choice of a cell", () => {
-  test("a tap selects the cell and rings its path; another tap lets it go", async () => {
+  test("a tap selects the cell and rings its path; letting its window go lets it go", async () => {
     const mosaic = await mountMosaic();
     const sent: (string | null)[] = [];
     mosaic.addEventListener("skillselect", (event: SkillSelectEvent) => {
@@ -196,12 +196,12 @@ describe("the choice of a cell", () => {
     await userEvent.click(cell("Правда и ложь"));
     await settled();
     expect(mosaic.selected).toBe(LIARS);
-    expect(cell("Правда и ложь").getAttribute("aria-pressed")).toBe("true");
+    expect(cell("Правда и ложь").getAttribute("aria-expanded")).toBe("true");
     expect(cell("Если — то").textContent).toBe(
       "Если — то, In progress, an anchor skill, needed for “Правда и ложь”",
     );
     expect(cell("Halves").classList.contains("ring")).toBe(false);
-    await userEvent.click(cell("Правда и ложь"));
+    await userEvent.keyboard("{Escape}");
     await settled();
     expect(mosaic.selected).toBeNull();
     expect(cell("Halves").classList.contains("ring")).toBe(true);
@@ -224,10 +224,10 @@ describe("the choice of a cell", () => {
     mosaic.addEventListener("skillselect", () => {
       sent += 1;
     });
-    expect(cell("Quarters").getAttribute("aria-pressed")).toBe("true");
+    expect(cell("Quarters").getAttribute("aria-expanded")).toBe("true");
     mosaic.selected = "example/nowhere/skill/x";
     await settled();
-    expect(root().querySelectorAll('[aria-pressed="true"]')).toHaveLength(0);
+    expect(root().querySelectorAll('[aria-expanded="true"]')).toHaveLength(0);
     expect(sent).toBe(0);
   });
 

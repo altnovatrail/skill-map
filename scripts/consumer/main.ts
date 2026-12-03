@@ -59,8 +59,11 @@ import "@altnovatrail/skill-map/mosaic";
 import type { GoalItem } from "@altnovatrail/contracts/novatrail/api/v1/cause_pb.js";
 import type { GetCognitiveMapResponse } from "@altnovatrail/contracts/novatrail/api/v1/progress_pb.js";
 import type {
+  GoalAction,
   MosaicModule,
   NovatrailSkillMosaic,
+  SkillGoal,
+  SkillGoalEvent,
   SkillSelect,
   SkillSelectEvent,
 } from "@altnovatrail/skill-map/mosaic";
@@ -86,6 +89,24 @@ document.addEventListener("skillselect", (event) => {
   const detail: SkillSelect = event.detail;
   console.log(detail.skill);
 });
+// A skill's window: the practice by the module map's event, the goal's star by its own.
+mosaic.setAttribute("goal-edit", "open");
+mosaic.addEventListener("skillchoose", (event) => {
+  const skill: string = event.detail.skill;
+  console.log(skill);
+});
+mosaic.addEventListener("skillgoal", (event) => {
+  const asked: SkillGoalEvent = event;
+  const action: GoalAction = asked.detail.action;
+  console.log(asked.detail.skill, action);
+});
+document.addEventListener("skillgoal", (event) => {
+  const detail: SkillGoal = event.detail;
+  console.log(detail.action);
+});
+// @ts-expect-error An action of the star is one of three, not any word.
+const toggled: GoalAction = "toggle";
+console.log(toggled);
 // @ts-expect-error The map is the contract's answer, not any object.
 mosaic.cognitiveMap = { modules: [] };
 // @ts-expect-error The detail is read only.

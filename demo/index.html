@@ -8,8 +8,10 @@
      the modules of the first slice and spec's vectors of tiers; the view, the language, the
      state, the theme, the level of headings and the width the page gives the element; and the
      skills chosen, as skillchoose tells them; and the mosaic of areas of the first slice's
-     modules, with its state, the month's start and the goal, and the cell selected, as
-     skillselect tells it. It keeps nothing. -->
+     modules, with its state, the month's start, the goal, the skills with no tasks and who may
+     change the goal, the cell selected, as skillselect tells it, and what a skill's window asked
+     for, as skillchoose and skillgoal tell it; the goal follows the window's star, a full goal
+     aside. It keeps nothing. -->
 <style>
   body { margin: 0; padding: 16px; background: #f4f4f1; color: #1d1d1b;
          font: 16px/1.45 system-ui, -apple-system, "Segoe UI", sans-serif; }
@@ -75,13 +77,26 @@
       <option value="no">a profile younger than a month</option>
     </select></label>
     <label>Goal <select id="mosaic-goal">
-      <option value="yes">Logic, then a locked skill</option>
-      <option value="no">none</option>
+      <option value="two">Logic, then a locked skill</option>
+      <option value="full">Full: and a skill ready to start</option>
+      <option value="mastered">Full: and a skill mastered since</option>
+      <option value="none">none</option>
+    </select></label>
+    <label>Tasks <select id="mosaic-tutor">
+      <option value="no">every skill has tasks</option>
+      <option value="yes">two skills need the tutor</option>
+    </select></label>
+    <label>Goal changes <select id="mosaic-goal-edit">
+      <option value="open">the owner: at once</option>
+      <option value="pin">behind the PIN</option>
+      <option value="">nobody</option>
     </select></label>
   </form>
   <p id="mosaic-source"></p>
   <div id="mosaic-frame"><novatrail-skill-mosaic></novatrail-skill-mosaic></div>
   <p id="selected">Selected: none</p>
+  <h2>Asked for by a skill's window</h2>
+  <ol id="asked"></ol>
 </main>
 <script type="module" src="./main.ts"></script>
 </body>

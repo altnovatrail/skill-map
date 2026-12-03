@@ -1,12 +1,14 @@
 // The tree of the mosaic in the element's shadow root: an area a section — its initial or its number
 // in the goal, its heading, the month's gain, its count and the bar of its states — and its skills a
-// list of cells, each a button whose name is the skill's title, its state and its marks. The tree
-// is the mosaic's text alternative too: area after area, cell after cell, in the order on the
-// screen. On new data it is updated in place, by the area's code and the skill's full ID, so that
-// the focus stays where it was.
+// list of cells, each a button whose name is the skill's title, its state and its marks, which
+// opens the skill's window. The tree is the mosaic's text alternative too: area after area, cell
+// after cell, in the order on the screen. On new data it is updated in place, by the area's code
+// and the skill's full ID, so that the focus stays where it was.
 
 import { AREAS, initials, type Mosaic, type MosaicCell, ringed } from "../core/mosaic.js";
-import { CELL_ICONS, STAR } from "./cell-icons.js";
+import { type GoalEdit, skillWindow } from "../core/skill-window.js";
+import { cellIcon, STAR } from "./cell-icons.js";
+import { MosaicWindow, type Titled, type WindowActions } from "./mosaic-window.js";
 import { formatsOf, type Words } from "./words.js";
 
 const SVG = "http://www.w3.org/2000/svg";
@@ -15,9 +17,15 @@ const SVG = "http://www.w3.org/2000/svg";
 export interface MosaicData {
   readonly mosaic: Mosaic;
   /** The title of each skill, by its full ID, and the language it is in. */
-  readonly titles: ReadonlyMap<string, { readonly title: string; readonly lang: string }>;
-  /** The selected skill's full ID, or null. */
+  readonly titles: ReadonlyMap<string, Titled>;
+  /** The title of each module, by its ID, and the language it is in. */
+  readonly modules: ReadonlyMap<string, Titled>;
+  /** The selected skill's full ID, or null: its window is open. */
   readonly selected: string | null;
+  /** How many items the goal has. */
+  readonly goalItems: number;
+  /** Whether the viewer may change the goal. */
+  readonly edit: GoalEdit;
   readonly headingLevel: number;
   readonly words: Words;
 }
@@ -43,38 +51,41 @@ interface CellNodes {
 /** The tree of one element's mosaic. */
 export class MosaicTree {
   readonly #select: (skill: string | null) => void;
+  readonly #window: MosaicWindow;
+  /** The skill whose window was shown last, whose cell takes the focus back when it closes. */
+  #shown: string | null = null;
   readonly #container: HTMLDivElement;
   readonly #areas: HTMLDivElement;
   readonly #areaNodes = new Map<string, AreaNodes>();
   readonly #cellNodes = new Map<string, CellNodes>();
   readonly #skillOf = new WeakMap<Element, string>();
-  #data: MosaicData | null = null;
 
-  constructor(root: ShadowRoot, select: (skill: string | null) => void) {
-    this.#select = select;
+  constructor(root: ShadowRoot, actions: WindowActions) {
+    this.#select = actions.select;
     this.#container = document.createElement("div");
     this.#container.className = "mosaic";
     this.#areas = document.createElement("div");
     this.#areas.className = "areas";
     this.#container.append(this.#areas);
     root.append(this.#container);
+    this.#window = new MosaicWindow(root, actions);
     this.#container.addEventListener("click", (event) => {
       const button = (event.target as Element).closest("button");
       const skill = button === null ? undefined : this.#skillOf.get(button);
-      if (skill !== undefined) this.#select(this.#data?.selected === skill ? null : skill);
+      if (skill !== undefined) this.#select(skill);
     });
-    this.#container.addEventListener("keydown", (event) => {
-      if (event.key === "Escape" && this.#data?.selected != null) {
-        event.stopPropagation();
-        this.#select(null);
-      }
-    });
+  }
+
+  /** Closes the window as the element leaves the page: drawn again, it opens again. */
+  detach(): void {
+    this.#window.detach();
   }
 
   /** Draws the mosaic, or nothing without its data. */
   render(data: MosaicData | null): void {
-    this.#data = data;
     if (data === null) {
+      this.#window.render(null, null, null);
+      this.#shown = null;
       this.#areas.replaceChildren();
       this.#areaNodes.clear();
       this.#cellNodes.clear();
@@ -159,6 +170,39 @@ export class MosaicTree {
         this.#cellNodes.delete(skill);
       }
     }
+    this.#drawWindow(data, titles);
+  }
+
+  /** The selected skill's window, or none, the focus going back to the cell of the one it showed. */
+  #drawWindow(data: MosaicData, titles: readonly string[]): void {
+    const shown =
+      data.selected === null
+        ? null
+        : skillWindow(data.mosaic, data.selected, data.goalItems, data.edit);
+    const index =
+      shown === null ? -1 : data.mosaic.areas.findIndex((a) => a.code === shown.cell.area);
+    const card = shown === null ? undefined : this.#areaNodes.get(shown.cell.area)?.section;
+    if (shown === null || card === undefined) {
+      const back = this.#shown === null ? null : (this.#cellNodes.get(this.#shown)?.button ?? null);
+      this.#shown = null;
+      this.#window.render(null, null, back);
+      return;
+    }
+    this.#shown = shown.cell.skill;
+    this.#window.render(
+      {
+        window: shown,
+        mosaic: data.mosaic,
+        titles: data.titles,
+        modules: data.modules,
+        area: titles[index] ?? shown.cell.area,
+        words: data.words,
+        headingLevel: Math.min(data.headingLevel + 1, 6),
+        edit: data.edit,
+      },
+      { card, areas: this.#areas },
+      null,
+    );
   }
 
   /** Puts a node right after another, or first, moving it only when it is not there yet. */
@@ -245,32 +289,14 @@ export class MosaicTree {
     const { words } = data;
     const selected = data.selected === cell.skill;
     button.classList.toggle("ring", onRing);
-    button.setAttribute("aria-pressed", String(selected));
+    button.setAttribute("aria-haspopup", "dialog");
+    button.setAttribute("aria-expanded", String(selected));
 
     const square = document.createElement("span");
     square.className = "sq";
     square.dataset.state = cell.shown;
-    const icon = CELL_ICONS[cell.shown];
-    if (icon !== undefined) {
-      const svg = document.createElementNS(SVG, "svg");
-      svg.setAttribute("viewBox", "0 0 12 12");
-      svg.setAttribute("aria-hidden", "true");
-      const stroke = document.createElementNS(SVG, "path");
-      stroke.setAttribute("d", icon.stroke);
-      stroke.setAttribute("fill", "none");
-      stroke.setAttribute("stroke", "currentColor");
-      stroke.setAttribute("stroke-width", String(icon.width));
-      stroke.setAttribute("stroke-linecap", "round");
-      stroke.setAttribute("stroke-linejoin", "round");
-      svg.append(stroke);
-      if (icon.fill !== undefined) {
-        const fill = document.createElementNS(SVG, "path");
-        fill.setAttribute("d", icon.fill);
-        fill.setAttribute("fill", "currentColor");
-        svg.append(fill);
-      }
-      square.append(svg);
-    }
+    const icon = cellIcon(cell.shown);
+    if (icon !== null) square.append(icon);
     if (cell.goal !== null) {
       const star = document.createElement("span");
       star.className = "star";
