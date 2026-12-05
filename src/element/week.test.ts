@@ -23,10 +23,10 @@ const words = () =>
   ]);
 
 describe("what the map of a week draws", () => {
-  test("a row per area in the mosaic's order: its item of the goal or initial, title and count", async () => {
+  test("a row per area in the mosaic's order: the goal's star or its initial, title and count", async () => {
     await mountWeek();
     expect(words()).toEqual([
-      ["1", "Logic and reasoning", "2 of 3 mastered"],
+      ["★", "Logic and reasoning", "2 of 3 mastered"],
       ["N", "Numbers and counting", "2 of 6 mastered"],
       ["La", "Language and speech", "0 of 0 mastered"],
       ["C", "Creativity", "0 of 0 mastered"],
@@ -82,14 +82,38 @@ describe("what the map of a week draws", () => {
   });
 
   test("with no goal every row has its initial", async () => {
-    await mountWeek({}, { goal: [] });
+    await mountWeek({}, { goal: null });
     expect(words().map(([initial]) => initial)).toEqual(["Lo", "N", "La", "C"]);
     expect(root().querySelectorAll(".ini.goal")).toHaveLength(0);
+    expect(mountedWeek().goal).toBeNull();
+    // An empty code, or anything but a code, is no goal either.
+    for (const none of ["", [{ item: { case: "area", value: "logic" } }]]) {
+      mountedWeek().goal = none as unknown as string;
+      await settled();
+      expect([mountedWeek().goal, root().querySelectorAll(".ini.goal").length]).toEqual([null, 0]);
+    }
+  });
+
+  test("the star moves with the goal, and the row it leaves has its initial again", async () => {
+    await mountWeek();
+    mountedWeek().goal = "numbers";
+    await settled();
+    expect(words().map(([initial]) => initial)).toEqual(["Lo", "★", "La", "C"]);
+    const left = row("Logic and reasoning").querySelector(".ini") as Element;
+    expect([left.getAttribute("aria-hidden"), left.hasAttribute("role")]).toEqual(["true", false]);
+    expect(left.hasAttribute("aria-label")).toBe(false);
+    expect(row("Numbers and counting").querySelector(".ini")?.getAttribute("aria-label")).toBe(
+      "The goal",
+    );
   });
 
   test("in Russian the titles and counts are Russian", async () => {
     await mountWeek({ lang: "ru" });
     expect(words()[1]).toEqual(["Ч", "Числа и счёт", "Освоено 2 из 6"]);
+    expect(words()[0]?.[0]).toBe("★");
+    expect(row("Логика и рассуждение").querySelector(".ini")?.getAttribute("aria-label")).toBe(
+      "Цель",
+    );
     expect(root().querySelector(".week")?.getAttribute("lang")).toBe("ru");
   });
 
@@ -198,7 +222,7 @@ describe("the row pressed", () => {
     expect(heard).toEqual(["numbers", "language"]);
   });
 
-  test("a row is named by its item of the goal, its title and its count; its cells are hidden", async () => {
+  test("a row is named by the goal's star, its title and its count; its cells are hidden", async () => {
     await mountWeek();
     /** The words a row is named by: each part read out, an image by its label. */
     const named = (button: Element) =>
@@ -206,7 +230,9 @@ describe("the row pressed", () => {
         .filter((node) => node.closest("[aria-hidden='true']") === null)
         .map((node) => node.getAttribute("aria-label") ?? node.textContent)
         .join("");
-    expect(named(row("Logic and reasoning"))).toBe("Goal 1, Logic and reasoning, 2 of 3 mastered");
+    expect(named(row("Logic and reasoning"))).toBe(
+      "The goal, Logic and reasoning, 2 of 3 mastered",
+    );
     expect(named(row("Creativity"))).toBe("Creativity, 0 of 0 mastered");
     expect(row("Logic and reasoning").querySelector(".ini")?.getAttribute("role")).toBe("img");
     expect(row("Creativity").hasAttribute("aria-label")).toBe(false);

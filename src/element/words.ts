@@ -7,7 +7,7 @@
 // attribute `lang`, found in the table by languageOf of the core, and English otherwise.
 
 import { languageOf } from "../core/attributes.js";
-import type { GoalAction, Practice } from "../core/skill-window.js";
+import type { Practice } from "../core/skill-window.js";
 import type { Holding, MapState, Reason } from "../core/states.js";
 
 /** A phrase with a number in {count}: a form for each plural category of CLDR, and `other`. */
@@ -71,7 +71,7 @@ export interface Words {
   readonly mosaic: MosaicWords;
 }
 
-/** The words of the mosaic of areas, <novatrail-skill-mosaic>. */
+/** The words of the mosaic of areas, <novatrail-skill-mosaic>, and of the map of a week. */
 export interface MosaicWords {
   /** How many of an area's skills with a verdict are mastered, with {mastered} and {count}. */
   readonly mastered: string;
@@ -81,14 +81,10 @@ export interface MosaicWords {
   readonly between: string;
   /** The skills an area gained over the month, in {count}. */
   readonly gain: string;
-  /** The number of an area's item in the goal, with {item}: the name of its number. */
+  /** The name of the star on the row of the goal's area in the map of a week. */
   readonly goalArea: string;
-  /** In a cell's name, the number of its item in the goal, with {item}. */
-  readonly goalSkill: string;
   /** In a cell's name: it teaches an anchor skill, by which modules meet. */
   readonly anchor: string;
-  /** In a cell's name: it is on the path to the goal's skills. */
-  readonly onPath: string;
   /** In a cell's name: it is on the path to the selected skill, with {skill}. */
   readonly neededFor: string;
   /** The words of a skill's window. */
@@ -103,8 +99,6 @@ export interface WindowWords {
   readonly anchorNote: string;
   /** Over the skills of the other modules that teach the same anchor skill. */
   readonly alsoTaught: string;
-  /** Its area is an item of the goal, with {item} and {area}. */
-  readonly areaNote: string;
   /** A skill not assessed: why no path leads to its mastery. */
   readonly notAssessed: string;
   /** Over the path, with the number of its steps in {count}. */
@@ -117,10 +111,6 @@ export interface WindowWords {
   readonly anchor: string;
   /** The button to practise, by the skill's state. */
   readonly practice: Readonly<Record<Practice, string>>;
-  /** The goal's button, by what it asks for. */
-  readonly goal: Readonly<Record<GoalAction, string>>;
-  /** The name of the goal's button behind the PIN, with {action}. */
-  readonly behindPin: string;
 }
 
 /** The words in English, the code's own language: those of any language the table has not. */
@@ -169,16 +159,13 @@ const EN: Words = {
     byCriteria: "{count} by criteria",
     between: " · ",
     gain: "+{count} this month",
-    goalArea: "Goal {item}",
-    goalSkill: "goal {item}",
+    goalArea: "The goal",
     anchor: "an anchor skill",
-    onPath: "on the path to the goal",
     neededFor: "needed for “{skill}”",
     window: {
       where: "{area} · {module}",
       anchorNote: "An anchor skill: several subjects teach it. Mastered in one, it counts in all.",
       alsoTaught: "Taught in other modules too",
-      areaNote: "Part of goal {item}: the area “{area}”.",
       notAssessed: "Not assessed: its tasks give no verdict, so nothing counts it mastered.",
       firstMaster: { one: "First master — {count} skill", other: "First master — {count} skills" },
       startHere: "Nothing — a place to start",
@@ -191,12 +178,6 @@ const EN: Words = {
         write: "Write",
         locked: "Locked for now",
       },
-      goal: {
-        add: "Make it the goal",
-        remove: "Remove from the goal",
-        change: "The goal is full — change",
-      },
-      behindPin: "{action}, behind the PIN",
     },
   },
 };
@@ -256,17 +237,14 @@ const RU: Words = {
     byCriteria: "{count} по критериям",
     between: " · ",
     gain: "+{count} за месяц",
-    goalArea: "Цель {item}",
-    goalSkill: "цель {item}",
+    goalArea: "Цель",
     anchor: "навык-опора",
-    onPath: "на пути к цели",
     neededFor: "нужен для «{skill}»",
     window: {
       where: "{area} · {module}",
       anchorNote:
         "Навык-опора: ему учат несколько предметов. Освоенный в одном, он засчитывается во всех.",
       alsoTaught: "Ему учат и другие модули",
-      areaNote: "Часть цели {item}: область «{area}».",
       notAssessed: "Без оценки: задачи этого навыка не дают вердикта, и освоенным его не считают.",
       firstMaster: {
         one: "Сначала освоить — {count} навык",
@@ -284,12 +262,6 @@ const RU: Words = {
         write: "Написать",
         locked: "Пока закрыт",
       },
-      goal: {
-        add: "Сделать целью",
-        remove: "Убрать из цели",
-        change: "Цель заполнена — изменить",
-      },
-      behindPin: "{action} — под PIN-кодом",
     },
   },
 };

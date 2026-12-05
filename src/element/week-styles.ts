@@ -2,7 +2,7 @@
 // mosaic's — no <style> and no attribute style, so that a strict CSP lets them through.
 //
 // The look is the week's map of Progress in the interface mockup: a row per area, its initial or
-// its number in the goal, its title and its count, and its cells, those mastered in the week
+// the goal's star, its title and its count, and its cells, those mastered in the week
 // ringed in the accent. Below 34 rem of the element's own width a row is a card of the paper, its
 // words over its cells, the row pressed tinted and framed in the accent; from 34 rem, about the
 // width app gives it at a window of 600 CSS px, where app's layout changes, a row is one line on

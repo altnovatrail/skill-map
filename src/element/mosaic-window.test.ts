@@ -6,8 +6,6 @@ import { MODULE, SKILL_MAP } from "../core/fair-shares.fixture.js";
 import {
   cognitiveMap,
   FAIR_SHARES,
-  GOAL,
-  goalItem,
   MAP,
   moduleSkills,
   ODD_ONE_OUT,
@@ -15,7 +13,7 @@ import {
 } from "../core/mosaic.fixture.js";
 import type { SkillChooseEvent } from "./index.js";
 import { cell, mountedMosaic, mountMosaic, root, settled, useMosaic } from "./mosaic.fixture.js";
-import type { SkillGoalEvent, SkillSelectEvent } from "./mosaic.js";
+import type { SkillSelectEvent } from "./mosaic.js";
 
 // A skill's window in the mosaic of the synthetic cognitive map: what it shows of each kind of
 // skill, its actions as events, the keyboard and the focus, its place beside the areas or as a
@@ -60,7 +58,7 @@ afterEach(async () => {
 });
 
 describe("what the window shows", () => {
-  test("a tap on a cell opens its skill's window: where, its state and goal, its path, its practice", async () => {
+  test("a tap on a cell opens its skill's window: where, its state, its path, its practice", async () => {
     await page.viewport(1194, 834);
     const mosaic = await mountMosaic();
     const sent: (string | null)[] = [];
@@ -78,7 +76,7 @@ describe("what the window shows", () => {
     expect(title?.tagName).toBe("H3");
     expect(parts()).toEqual([
       "Numbers and counting · Fair shares Quarters",
-      "Locked Goal 2",
+      "Locked",
       "First master — 1 skill 1 Halves, In progress",
       "Opens The top of its area",
       "Locked for now",
@@ -100,21 +98,20 @@ describe("what the window shows", () => {
     ]);
   });
 
-  test("an area of the goal says so; a place to start says so", async () => {
+  test("a place to start says so", async () => {
     await mountMosaic();
     await open("Лишний");
     expect(parts()).toEqual([
       "Logic and reasoning · Лишний Лишний",
       "Mastered",
-      "Part of goal 1: the area “Logic and reasoning”.",
       "Builds on Nothing — a place to start",
       "Opens Если — то, In progress",
       "Practise more",
     ]);
   });
 
-  test("a skill not assessed says so, with no path and no star", async () => {
-    await mountMosaic({ "goal-edit": "open" });
+  test("a skill not assessed says so, with no path", async () => {
+    await mountMosaic();
     await open("Draw shares");
     expect(parts()).toEqual([
       "Creativity · Fair shares Draw shares",
@@ -126,7 +123,7 @@ describe("what the window shows", () => {
     ]);
   });
 
-  test("a skill with no tasks for the profile: the hourglass and why, and no practice or star", async () => {
+  test("a skill with no tasks for the profile: the hourglass and why, and no practice", async () => {
     const noTasks = cognitiveMap([
       moduleSkills(
         MODULE,
@@ -136,7 +133,7 @@ describe("what the window shows", () => {
       ),
       ODD_SKILLS,
     ]);
-    await mountMosaic({ "goal-edit": "open" }, { cognitiveMap: noTasks });
+    await mountMosaic({}, { cognitiveMap: noTasks });
     await open("Halves");
     expect(parts().at(-1)).toBe("Its tasks need the tutor, not open for this profile yet");
     expect(dialog().querySelector(".why svg")).not.toBeNull();
@@ -172,15 +169,15 @@ describe("what the window shows", () => {
   });
 
   test("in Russian the window's words are Russian, the titles in their modules' languages", async () => {
-    await mountMosaic({ lang: "ru", "goal-edit": "open" });
+    await mountMosaic({ lang: "ru" });
     await open("Quarters");
     expect(dialog().querySelector(".pop-body")?.getAttribute("lang")).toBe("ru");
     expect(parts()).toEqual([
       "Числа и счёт · Fair shares Quarters",
-      "Ещё закрыт Цель 2",
+      "Ещё закрыт",
       "Сначала освоить — 1 навык 1 Halves, В работе",
       "Открывает Вершина своей области",
-      "Пока закрыт Убрать из цели",
+      "Пока закрыт",
     ]);
     expect(dialog().querySelector(".pop-title")?.getAttribute("lang")).toBe("en");
     expect(button("Закрыть").getAttribute("aria-label")).toBe("Закрыть");
@@ -233,101 +230,39 @@ describe("the window's actions", () => {
     ]);
   });
 
-  test("the star by what the goal takes: remove, add, or change a full goal; skillgoal tells it", async () => {
+  test("the window has no goal's star, whatever the attributes say, and the mosaic sends no skillgoal", async () => {
     const mosaic = await mountMosaic({ "goal-edit": "open" });
-    const asked: [string, string][] = [];
-    mosaic.addEventListener("skillgoal", (event: SkillGoalEvent) => {
-      asked.push([event.detail.skill, event.detail.action]);
-      expect(Object.isFrozen(event.detail)).toBe(true);
-      expect(event.bubbles && event.composed).toBe(true);
+    let asked = 0;
+    mosaic.addEventListener("skillgoal", () => {
+      asked += 1;
     });
-    await open("Quarters");
-    expect(button("Remove from the goal").getAttribute("aria-haspopup")).toBeNull();
-    await userEvent.click(button("Remove from the goal"));
-    mosaic.selected = fair("share-with-remainder");
-    await settled();
-    const add = button("Make it the goal");
-    expect(add.classList.contains("prim")).toBe(false);
-    expect(add.querySelector("svg")).not.toBeNull();
-    await userEvent.click(add);
-    mosaic.goal = [...GOAL, goalItem("area", "language")];
-    await settled();
-    expect(button("The goal is full — change").getAttribute("aria-haspopup")).toBe("dialog");
-    await userEvent.click(button("The goal is full — change"));
-    expect(asked).toEqual([
-      [fair("quarters"), "remove"],
-      [fair("share-with-remainder"), "add"],
-      [fair("share-with-remainder"), "change"],
-    ]);
-    // A skill mastered, by criteria or not assessed, not in the goal, is no goal's to add.
-    for (const skill of [fair("count-objects"), fair("explain-sharing"), fair("draw-shares")]) {
+    for (const [skill, edit] of [
+      [fair("quarters"), "open"],
+      [fair("share-with-remainder"), "pin"],
+      [fair("count-objects"), "open"],
+      [fair("draw-shares"), "pin"],
+    ] as const) {
+      mosaic.setAttribute("goal-edit", edit);
       mosaic.selected = skill;
       await settled();
-      expect(dialog().querySelectorAll("[data-act=goal]")).toHaveLength(0);
+      expect(
+        dialog().querySelectorAll("[data-act=goal], .goal-go, .tag-goal, .note-goal"),
+      ).toHaveLength(0);
+      for (const node of dialog().querySelectorAll(".acts button")) {
+        (node as HTMLButtonElement).click();
+      }
+      expect(dialog().querySelector(".acts")?.textContent).not.toMatch(/goal/i);
     }
+    await settled();
+    expect(asked).toBe(0);
   });
 
-  test("an item of the goal is taken out whatever it is: mastered, with no tasks, by criteria, not assessed", async () => {
-    const noTasks = cognitiveMap([
-      moduleSkills(
-        MODULE,
-        SKILL_MAP.skills.map((state) =>
-          state.skill === "halves" ? { ...state, noTasks: true } : state,
-        ),
-      ),
-      ODD_SKILLS,
+  test("a locked skill's first action stays its practice, which does nothing", async () => {
+    await mountMosaic({}, { selected: fair("quarters") });
+    const acts = [...dialog().querySelectorAll<HTMLButtonElement>(".acts button")];
+    expect(acts.map((node) => [node.textContent, node.disabled])).toEqual([
+      ["Locked for now", true],
     ]);
-    const items = [
-      ["Count objects", "count-objects"],
-      ["Halves", "halves"],
-      ["Explain how you shared", "explain-sharing"],
-    ] as const;
-    const mosaic = await mountMosaic(
-      { "goal-edit": "open" },
-      { cognitiveMap: noTasks, goal: items.map(([, id]) => goalItem("skill", fair(id))) },
-    );
-    const asked: [string, string][] = [];
-    mosaic.addEventListener("skillgoal", (event: SkillGoalEvent) => {
-      asked.push([event.detail.skill, event.detail.action]);
-    });
-    for (const [name] of items) {
-      mosaic.selected = null;
-      await settled();
-      await open(name);
-      await userEvent.click(button("Remove from the goal"));
-    }
-    // Not assessed, behind the PIN: the lock, and the same request.
-    mosaic.setAttribute("goal-edit", "pin");
-    mosaic.goal = [goalItem("skill", fair("draw-shares"))];
-    mosaic.selected = fair("draw-shares");
-    await settled();
-    const pinned = button("Remove from the goal, behind the PIN");
-    expect(pinned.querySelector(".lock")).not.toBeNull();
-    await userEvent.click(pinned);
-    expect(asked).toEqual([
-      [fair("count-objects"), "remove"],
-      [fair("halves"), "remove"],
-      [fair("explain-sharing"), "remove"],
-      [fair("draw-shares"), "remove"],
-    ]);
-    mosaic.removeAttribute("goal-edit");
-    await settled();
-    expect(dialog().querySelectorAll("[data-act=goal]")).toHaveLength(0);
-  });
-
-  test("a locked skill makes the star the first action; behind the PIN the star has a lock", async () => {
-    const mosaic = await mountMosaic(
-      { "goal-edit": "pin" },
-      { goal: [goalItem("area", "logic")], selected: fair("quarters") },
-    );
-    const star = button("Make it the goal, behind the PIN");
-    expect(star.classList.contains("prim")).toBe(true);
-    expect(star.textContent).toBe("Make it the goal");
-    expect(star.querySelector(".lock")).not.toBeNull();
-    expect(star.getAttribute("aria-haspopup")).toBe("dialog");
-    mosaic.removeAttribute("goal-edit");
-    await settled();
-    expect(dialog().querySelectorAll("[data-act=goal]")).toHaveLength(0);
   });
 });
 
@@ -362,16 +297,16 @@ describe("closing, the keyboard and the focus", () => {
   });
 
   test("Tab goes through the window and stays out of the cells while it is open", async () => {
-    await mountMosaic({ "goal-edit": "open" });
+    await mountMosaic();
     await open("Quarters");
     const order: string[] = [];
-    for (let i = 0; i < 3; i += 1) {
+    for (let i = 0; i < 2; i += 1) {
       await userEvent.tab();
       const active = focused() as HTMLElement | null;
       order.push(active?.getAttribute("aria-label") ?? (active?.textContent ?? "").trim());
     }
     // "Locked for now" does nothing, and takes no focus.
-    expect(order).toEqual(["Close", "1Halves, In progress", "Remove from the goal"]);
+    expect(order).toEqual(["Close", "1Halves, In progress"]);
     // Past the last, the focus leaves the page or comes back to the window, never to a cell.
     for (let i = 0; i < 3; i += 1) {
       await userEvent.tab();
@@ -410,21 +345,34 @@ describe("closing, the keyboard and the focus", () => {
     expect(sent).toBe(0);
   });
 
+  /** The synthetic map with halves in the state given. */
+  const withHalves = (state: { evidenceCount?: number; masteryBand?: string }) =>
+    cognitiveMap([
+      moduleSkills(
+        MODULE,
+        SKILL_MAP.skills.map((skill) =>
+          skill.skill === "halves" ? { ...skill, ...state } : skill,
+        ),
+      ),
+      ODD_SKILLS,
+    ]);
+
   test("new data redraw an open window in place: the focus stays on its button", async () => {
-    const mosaic = await mountMosaic({ "goal-edit": "open" });
+    const mosaic = await mountMosaic();
     await open("Quarters");
-    button("Remove from the goal").focus();
-    mosaic.goal = [GOAL[0] as (typeof GOAL)[number]];
+    button("1Halves").focus();
+    mosaic.cognitiveMap = withHalves({ evidenceCount: 5 });
     await settled();
-    expect((focused() as HTMLElement).textContent).toBe("Make it the goal");
+    expect((focused() as HTMLElement).textContent).toBe("1Halves, In progress");
   });
 
   test("a focused button that goes with new data leaves the focus at the window's top", async () => {
-    const mosaic = await mountMosaic({ "goal-edit": "open" });
+    const mosaic = await mountMosaic();
     await open("Quarters");
-    button("Remove from the goal").focus();
-    mosaic.removeAttribute("goal-edit");
+    button("1Halves").focus();
+    mosaic.cognitiveMap = withHalves({ masteryBand: "b1" });
     await settled();
+    expect(dialog().querySelectorAll(".step")).toHaveLength(0);
     expect(focused()).toBe(dialog().querySelector(".pop-body"));
   });
 
@@ -436,7 +384,7 @@ describe("closing, the keyboard and the focus", () => {
       const mosaic = await mountMosaic({}, { selected: fair("halves") }, frame);
       expect(dialog().open).toBe(false);
       frame.hidden = false;
-      mosaic.goal = [...mosaic.goal];
+      mosaic.modules = [...mosaic.modules];
       await settled();
       expect(dialog().matches(":modal")).toBe(true);
     } finally {
@@ -511,13 +459,9 @@ describe("where the window stands", () => {
 describe("the window's accessibility", () => {
   const TAGS = ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"];
   for (const [name, attributes, skill] of [
-    ["a locked skill of the goal", { "goal-edit": "open" }, fair("quarters")],
-    [
-      "in Russian, behind the PIN",
-      { lang: "ru", "goal-edit": "pin" },
-      fair("share-with-remainder"),
-    ],
-    ["an area of the goal", {}, odd("if-then")],
+    ["a locked skill", {}, fair("quarters")],
+    ["in Russian", { lang: "ru" }, fair("share-with-remainder")],
+    ["an anchor skill that opens another", {}, odd("if-then")],
   ] as const) {
     test(`axe finds no violation of WCAG 2.2 AA in the window: ${name}`, async () => {
       await page.viewport(1194, 834);

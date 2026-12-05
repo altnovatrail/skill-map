@@ -1,28 +1,15 @@
-// The window of a skill of the mosaic, what a tap on its cell opens: where the skill stands, its
-// items of the goal, the anchor skills it teaches with the skills of the other modules that teach
-// them, the path to it or what it builds on, what it opens, and the actions it offers — the
-// practice by its state and the goal's star by what the goal takes. The actions are the consumer's:
-// the window only says which there are.
+// The window of a skill of the mosaic, what a tap on its cell opens: where the skill stands, the
+// anchor skills it teaches with the skills of the other modules that teach them, the path to it or
+// what it builds on, what it opens, and the practice by its state. The practice is the consumer's:
+// the window only says which button there is.
 
-import { byDepth, type Mosaic, type MosaicCell, masteredCell, pathTo } from "./mosaic.js";
-
-/** The most items the goal for the tutor holds, by the contract. */
-export const GOAL_ITEMS = 3;
+import { byDepth, type Mosaic, type MosaicCell, pathTo } from "./mosaic.js";
 
 /**
  * The button to practise, by the skill's state: "Practise", "Practise more" once mastered,
  * "Review" when due, "Write" by criteria, and "Locked for now", a button that does nothing.
  */
 export type Practice = "practise" | "more" | "review" | "write" | "locked";
-
-/**
- * What the goal's button asks for: the skill added as the goal's last item, the skill taken out,
- * or, the goal being full, the goal's sheet opened on the skill.
- */
-export type GoalAction = "add" | "remove" | "change";
-
-/** Whether the viewer may change the goal: at once, behind the PIN, or not at all. */
-export type GoalEdit = "open" | "pin" | null;
 
 /** An anchor skill the window names, with the cells of the map that teach it. */
 export interface WindowAnchor {
@@ -39,8 +26,6 @@ export interface WindowAnchor {
 export interface SkillWindow {
   /** The skill's cell. */
   readonly cell: MosaicCell;
-  /** The number of the goal's item that its area is, from 1, or null. */
-  readonly areaGoal: number | null;
   /** The anchor skills it teaches, each with the cells of the other modules that teach it. */
   readonly teaches: readonly WindowAnchor[];
   /**
@@ -59,21 +44,6 @@ export interface SkillWindow {
   readonly opens: readonly string[];
   /** The button to practise, or null for a skill with no tasks for the learner. */
   readonly practice: Practice | null;
-  /**
-   * The goal's button, or null where the viewer may not change the goal, or where the skill is no
-   * item of the goal and the goal takes no such skill; `primary` where there is nothing to practise,
-   * so that it is the window's first action. An item of the goal can always be taken out.
-   */
-  readonly goal: { readonly action: GoalAction; readonly primary: boolean } | null;
-}
-
-/**
- * Whether the goal takes a skill as a new item: one not mastered, with tasks for the learner, with
- * a verdict — not by criteria and not unassessed, which nothing masters. A skill already an item
- * is taken out whatever it is.
- */
-export function goalTakes(cell: MosaicCell): boolean {
-  return !masteredCell(cell) && !cell.noTasks && cell.shown !== "rubric" && cell.shown !== "none";
 }
 
 /** The button to practise a skill, or null when it has no tasks for the learner. */
@@ -93,16 +63,8 @@ export function practiceOf(cell: MosaicCell): Practice | null {
   }
 }
 
-/**
- * The window of the skill of a cell, or null for a skill that is no cell. `goalItems` is how many
- * items the goal has, and `edit` whether the viewer may change it.
- */
-export function skillWindow(
-  mosaic: Pick<Mosaic, "cells" | "areas">,
-  skill: string,
-  goalItems: number,
-  edit: GoalEdit,
-): SkillWindow | null {
+/** The window of the skill of a cell, or null for a skill that is no cell. */
+export function skillWindow(mosaic: Pick<Mosaic, "cells">, skill: string): SkillWindow | null {
   const cell = mosaic.cells.get(skill);
   if (cell === undefined) return null;
   const cells = [...mosaic.cells.values()];
@@ -120,18 +82,8 @@ export function skillWindow(
     ),
   });
 
-  const practice = practiceOf(cell);
-  let goal: SkillWindow["goal"] = null;
-  if (edit !== null) {
-    if (cell.goal !== null) goal = { action: "remove", primary: false };
-    else if (!goalTakes(cell)) goal = null;
-    else if (goalItems >= GOAL_ITEMS) goal = { action: "change", primary: false };
-    else goal = { action: "add", primary: practice === "locked" };
-  }
-
   return {
     cell,
-    areaGoal: mosaic.areas.find((area) => area.code === cell.area)?.goal ?? null,
     teaches: cell.teaches.map((anchor) => teaching(anchor, true)),
     path: cell.shown === "none" ? [] : pathTo(mosaic, skill).filter((other) => other !== skill),
     buildsOn: sorted(
@@ -149,8 +101,7 @@ export function skillWindow(
             other.anchorPrerequisites.some((anchor) => cell.teaches.includes(anchor))),
       ),
     ),
-    practice,
-    goal,
+    practice: practiceOf(cell),
   };
 }
 

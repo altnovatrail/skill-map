@@ -4,20 +4,13 @@
 // is a sheet from the bottom over the dimmed page — the same threshold as app's pop-overs, so that
 // one screen has one rule. Modal, it keeps the focus inside while it is open: Escape, a tap outside
 // it and Close let the skill go, and the focus goes back to the skill's cell. Its links and steps
-// select their skills, which opens their windows in its place; its practice and its star only tell
-// the consumer, which does them and may set the selection to null to close it.
+// select their skills, which opens their windows in its place; its practice only tells
+// the consumer, which does it and may set the selection to null to close it.
 
 import type { Mosaic, MosaicCell } from "../core/mosaic.js";
-import {
-  type GoalAction,
-  type GoalEdit,
-  type Placing,
-  placeWindow,
-  SHEET_BELOW,
-  type SkillWindow,
-} from "../core/skill-window.js";
+import { type Placing, placeWindow, SHEET_BELOW, type SkillWindow } from "../core/skill-window.js";
 import { ANCHOR_TITLES } from "./anchor-titles.js";
-import { CROSS, cellIcon, glyph, HOURGLASS, LOCK_GLYPH, STAR } from "./cell-icons.js";
+import { CROSS, cellIcon, glyph, HOURGLASS } from "./cell-icons.js";
 import { formatsOf, formOf, type Words } from "./words.js";
 
 /** A title and the language it is in. */
@@ -39,7 +32,6 @@ export interface WindowData {
   readonly words: Words;
   /** The level of the window's title. */
   readonly headingLevel: number;
-  readonly edit: GoalEdit;
 }
 
 /** What the window asks of the element. */
@@ -48,8 +40,6 @@ export interface WindowActions {
   readonly select: (skill: string | null) => void;
   /** The learner chose to practise a skill. */
   readonly choose: (skill: string) => void;
-  /** The goal's button of a skill was pressed. */
-  readonly goal: (skill: string, action: GoalAction) => void;
 }
 
 /** Where the window is placed from: its skill's card and the grid of areas. */
@@ -59,7 +49,7 @@ export interface Anchor {
 }
 
 /** What a button of the window does, by its data-act. */
-type Act = "close" | "choose" | "goal" | "select";
+type Act = "close" | "choose" | "select";
 
 /** The window of one element's mosaic. */
 export class MosaicWindow {
@@ -69,7 +59,6 @@ export class MosaicWindow {
   readonly #skillOf = new WeakMap<Element, string>();
   /** The skill shown, or null while closed. */
   #shown: string | null = null;
-  #goalAction: GoalAction | null = null;
   #anchor: Anchor | null = null;
   #pressed = false;
   readonly #place = () => this.#placed();
@@ -122,9 +111,7 @@ export class MosaicWindow {
       const act = button.dataset.act as Act | undefined;
       if (act === "close") actions.select(null);
       else if (act === "choose") actions.choose(this.#shown);
-      else if (act === "goal" && this.#goalAction !== null) {
-        actions.goal(this.#shown, this.#goalAction);
-      } else if (act === "select") {
+      else if (act === "select") {
         const skill = this.#skillOf.get(button);
         if (skill !== undefined) actions.select(skill);
       }
@@ -151,7 +138,6 @@ export class MosaicWindow {
     const same = this.#shown === skill;
     const active = this.#activeKey();
     this.#shown = skill;
-    this.#goalAction = data.window.goal?.action ?? null;
     this.#anchor = anchor;
     this.#draw(data);
 
@@ -180,7 +166,6 @@ export class MosaicWindow {
   #close(back: HTMLElement | null): void {
     const was = this.#shown !== null;
     this.#shown = null;
-    this.#goalAction = null;
     this.#anchor = null;
     window.removeEventListener("resize", this.#place);
     window.removeEventListener("scroll", this.#place, true);
@@ -274,16 +259,11 @@ export class MosaicWindow {
     head.append(titles, close);
     parts.push(head);
 
-    // The tags: its state, and its item of the goal.
+    // The tag of its state.
     const tags = this.#node("div", "tags");
     const state = this.#node("span", "tag");
     state.append(this.#square(cell.shown, "tag-sq"), stateWord(cell, words));
     tags.append(state);
-    if (cell.goal !== null) {
-      const goal = this.#node("span", "tag tag-goal");
-      goal.append(glyph(STAR, "fill"), words.mosaic.goalArea.replace("{item}", String(cell.goal)));
-      tags.append(goal);
-    }
     parts.push(tags);
 
     // Across the modules: the anchor skills it teaches, and the other skills that teach them.
@@ -293,14 +273,6 @@ export class MosaicWindow {
       if (others.length > 0) {
         parts.push(this.#sub(w.alsoTaught, this.#links(others, data, "also")));
       }
-    }
-    if (shown.areaGoal !== null) {
-      parts.push(
-        this.#paragraph(
-          w.areaNote.replace("{item}", String(shown.areaGoal)).replace("{area}", data.area),
-          "note note-goal",
-        ),
-      );
     }
     if (cell.shown === "none") parts.push(this.#paragraph(w.notAssessed, "note"));
 
@@ -346,7 +318,7 @@ export class MosaicWindow {
     if (opens.childElementCount === 0) opens.append(this.#paragraph(w.top, "quiet"));
     parts.push(this.#sub(words.opens, opens));
 
-    // The actions: the practice, or why there is none; then the goal's star.
+    // The action: the practice, or why there is none.
     const acts = this.#node("div", "acts");
     if (shown.practice === null) {
       const why = this.#node("p", "why");
@@ -357,26 +329,6 @@ export class MosaicWindow {
       go.textContent = w.practice[shown.practice];
       go.disabled = shown.practice === "locked";
       acts.append(go);
-    }
-    if (shown.goal !== null) {
-      const { action, primary } = shown.goal;
-      const goal = this.#button(`go goal-go${primary ? " prim" : ""}`, "goal", "goal");
-      const pin = data.edit === "pin";
-      if (pin) {
-        goal.classList.add("lockb");
-        const lock = glyph(LOCK_GLYPH, "stroke");
-        lock.classList.add("lock");
-        goal.append(lock);
-        goal.setAttribute("aria-label", w.behindPin.replace("{action}", w.goal[action]));
-      }
-      if (pin || action === "change") goal.setAttribute("aria-haspopup", "dialog");
-      if (action !== "change") {
-        const star = glyph(STAR, "fill");
-        star.classList.add("star-i");
-        goal.append(star);
-      }
-      goal.append(w.goal[action]);
-      acts.append(goal);
     }
     parts.push(acts);
 

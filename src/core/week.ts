@@ -4,7 +4,6 @@
 // evidence log up to its end, review_due among it, so its review dates are read against that end,
 // not against today.
 
-import type { GoalItem } from "@altnovatrail/contracts/novatrail/api/v1/cause_pb.js";
 import type { HistoryWeek } from "@altnovatrail/contracts/novatrail/api/v1/progress_pb.js";
 import { type Mosaic, type MosaicModule, masteredCell, mosaic } from "./mosaic.js";
 
@@ -45,18 +44,16 @@ export function weekEnd(week: WeekIn, now: Date): Date {
 /**
  * The map of a week of GetMapHistory, and the cells mastered in it against the week before, the
  * one the answer gives before it: the first week of the answer has none, and gives no such cells.
- * The goal's items number the areas, as on the mosaic.
  */
 export function weekMap(
   modules: readonly MosaicModule[],
   week: WeekIn,
   previous: WeekIn | null,
-  goal: readonly GoalItem[],
   now: Date,
 ): WeekMap {
-  const drawn = mosaic(modules, { modules: week.modules }, goal, weekEnd(week, now));
+  const drawn = mosaic(modules, { modules: week.modules }, weekEnd(week, now));
   if (previous === null) return { mosaic: drawn, gained: null };
-  const before = mosaic(modules, { modules: previous.modules }, [], weekEnd(previous, now)).cells;
+  const before = mosaic(modules, { modules: previous.modules }, weekEnd(previous, now)).cells;
   const gained = drawn.areas.flatMap((area) =>
     area.cells
       .filter((cell) => {

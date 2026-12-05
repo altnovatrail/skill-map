@@ -25,7 +25,7 @@ export async function mountWeek(
   week.modules = data.modules ?? MODULES;
   week.week = data.week === undefined ? THIS_WEEK : data.week;
   week.previousWeek = data.previousWeek === undefined ? LAST_WEEK : data.previousWeek;
-  week.goal = data.goal ?? GOAL;
+  week.goal = data.goal === undefined ? GOAL : data.goal;
   week.area = data.area ?? null;
   parent.append(week);
   await settled();

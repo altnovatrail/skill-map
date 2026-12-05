@@ -33,16 +33,19 @@ test("a week begins at midnight on the Monday of the device's week", () => {
   expect(mondayOf(new Date("2026-11-08T23:59:59Z"))).toBe("2026-11-02T00:00:00.000Z");
 });
 
-test("the week the mosaic stands in, the week before it short of the first three cells mastered, the goal's two items", () => {
+test("the week the mosaic stands in, the week before it short of the first three cells mastered", () => {
   const data = weekData(CHOICES, "mastered", "gained", NOW);
   expect(data.modules.map((module) => module.manifest.id)).toEqual(["novatrail/olympiad-math"]);
-  expect(data.goal.map((item) => item.item.value)).toEqual(["logic"]);
-  const counts = weekCounts(data.modules, data.week, data.previousWeek, data.goal, NOW);
+  const counts = weekCounts(data.modules, data.week, data.previousWeek, "logic", NOW);
   expect(counts.mastered).toBe(4);
+  expect(counts.areas.map((area) => [area.code, area.isGoal])).toEqual([
+    ["logic", true],
+    ["numbers", false],
+  ]);
   expect(counts.gained).toEqual([skill("a"), skill("c"), skill("b")]);
   // A preset with fewer cells mastered rings as many as it has.
   const few = weekData(CHOICES, "on-the-way", "gained", NOW);
-  expect(weekCounts(few.modules, few.week, few.previousWeek, [], NOW).gained).toEqual([
+  expect(weekCounts(few.modules, few.week, few.previousWeek, null, NOW).gained).toEqual([
     skill("a"),
     skill("c"),
   ]);
@@ -54,8 +57,8 @@ test("the week the mosaic stands in, the week before it short of the first three
 test("a week with nothing new has the same week before it; the first has none", () => {
   const quiet = weekData(CHOICES, "on-the-way", "quiet", NOW);
   expect(quiet.previousWeek?.modules).toEqual(quiet.week.modules);
-  expect(weekCounts(quiet.modules, quiet.week, quiet.previousWeek, [], NOW).gained).toEqual([]);
+  expect(weekCounts(quiet.modules, quiet.week, quiet.previousWeek, null, NOW).gained).toEqual([]);
   const first = weekData(CHOICES, "on-the-way", "first", NOW);
   expect(first.previousWeek).toBeNull();
-  expect(weekCounts(first.modules, first.week, null, [], NOW).gained).toBeNull();
+  expect(weekCounts(first.modules, first.week, null, null, NOW).gained).toBeNull();
 });

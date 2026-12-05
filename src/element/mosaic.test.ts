@@ -1,14 +1,7 @@
 import axe from "axe-core";
 import { describe, expect, test } from "vitest";
 import { userEvent } from "vitest/browser";
-import {
-  cognitiveMap,
-  GOAL,
-  MAP,
-  MODULES,
-  moduleSkills,
-  ODD_ONE_OUT,
-} from "../core/mosaic.fixture.js";
+import { cognitiveMap, MAP, MODULES, moduleSkills, ODD_ONE_OUT } from "../core/mosaic.fixture.js";
 import type { MosaicModule } from "../core/mosaic.js";
 import {
   cell,
@@ -43,8 +36,8 @@ describe("what the mosaic draws", () => {
         [
           "Count objects, Mastered",
           "Equal groups, Time to review",
-          "Halves, In progress, an anchor skill, on the path to the goal",
-          "Quarters, Locked, goal 2",
+          "Halves, In progress, an anchor skill",
+          "Quarters, Locked",
           "Share with a remainder, Ready to start",
           "Правда и ложь, Locked",
         ],
@@ -60,16 +53,29 @@ describe("what the mosaic draws", () => {
       head.querySelector(".count")?.textContent,
     ]);
     expect(heads).toEqual([
-      ["1", "+2 this month", "2 of 3 mastered"],
+      ["Lo", "+2 this month", "2 of 3 mastered"],
       ["N", "+1 this month", "2 of 6 mastered"],
       ["La", null, "0 of 0 mastered · 1 by criteria"],
       ["C", null, "0 of 0 mastered"],
     ]);
-    expect(root().querySelector(".ini.goal")?.getAttribute("aria-label")).toBe("Goal 1");
-    expect(root().querySelector("section.area")?.classList.contains("goal")).toBe(true);
+    for (const initial of root().querySelectorAll(".ini")) {
+      expect(initial.getAttribute("aria-hidden")).toBe("true");
+    }
   });
 
-  test("a gap before each next tier, a star on the goal's skill, a diamond on an anchor's", async () => {
+  test("the mosaic knows no goal: no property, no attribute, no star, no ring with no cell selected", async () => {
+    const mosaic = await mountMosaic({ "goal-edit": "open" });
+    expect("goal" in mosaic).toBe(false);
+    expect(NovatrailSkillMosaic.observedAttributes).not.toContain("goal-edit");
+    expect(root().querySelectorAll(".ini.goal, .star, .ring, section.goal")).toHaveLength(0);
+    expect(
+      names()
+        .flatMap(([, cells]) => cells)
+        .filter((name) => /goal/i.test(name)),
+    ).toEqual([]);
+  });
+
+  test("a gap before each next tier and a diamond on an anchor's skill", async () => {
     await mountMosaic();
     const numbers = [...(root().querySelectorAll("section.area")[1]?.querySelectorAll("li") ?? [])];
     expect(numbers.map((item) => item.classList.contains("next"))).toEqual([
@@ -80,10 +86,8 @@ describe("what the mosaic draws", () => {
       false,
       false,
     ]);
-    expect(cell("Quarters").querySelector(".star")).not.toBeNull();
     expect(cell("Halves").querySelector(".diamond")).not.toBeNull();
-    expect(cell("Count objects").querySelector(".star, .diamond")).toBeNull();
-    expect(cell("Halves").classList.contains("ring")).toBe(true);
+    expect(cell("Count objects").querySelector(".diamond")).toBeNull();
   });
 
   test("the bar has a part for each state, as long as its share of the area", async () => {
@@ -115,10 +119,9 @@ describe("what the mosaic draws", () => {
       "Логика и рассуждение",
       ["Группы, Пора повторить", "Лишний, Освоено", "Если — то, В работе, навык-опора"],
     ]);
-    expect(names()[1]?.[1]).toContain("Quarters, Ещё закрыт, цель 2");
+    expect(names()[1]?.[1]).toContain("Quarters, Ещё закрыт");
     expect(root().querySelector(".count")?.textContent).toBe("Освоено 2 из 3");
     expect(root().querySelectorAll(".gain")[0]?.textContent).toBe("+2 за месяц");
-    expect(root().querySelector(".ini.goal")?.getAttribute("aria-label")).toBe("Цель 1");
     expect(root().querySelector(".mosaic")?.getAttribute("lang")).toBe("ru");
     expect(cell("Лишний").querySelector(".label > span")?.hasAttribute("lang")).toBe(false);
     expect(cell("Count objects").querySelector(".label > span")?.getAttribute("lang")).toBe("en");
@@ -174,13 +177,11 @@ describe("what the mosaic draws", () => {
     expect(cell("Правда и ложь").querySelector("[lang]")?.getAttribute("lang")).toBe("ru");
   });
 
-  test("with no window's start there is no gain; with no goal, no number, star or ring", async () => {
-    await mountMosaic({}, { cognitiveMap: cognitiveMap(MAP.modules), goal: [] });
+  test("with no window's start there is no gain", async () => {
+    await mountMosaic({}, { cognitiveMap: cognitiveMap(MAP.modules) });
     for (const gain of root().querySelectorAll(".gain")) {
       expect(gain.getBoundingClientRect().width).toBe(0);
     }
-    expect(root().querySelectorAll(".ini.goal, .star, .ring, section.goal")).toHaveLength(0);
-    expect(root().querySelector(".ini")?.textContent).toBe("Lo");
   });
 });
 
@@ -200,11 +201,13 @@ describe("the choice of a cell", () => {
     expect(cell("Если — то").textContent).toBe(
       "Если — то, In progress, an anchor skill, needed for “Правда и ложь”",
     );
+    expect(cell("Если — то").classList.contains("ring")).toBe(true);
     expect(cell("Halves").classList.contains("ring")).toBe(false);
     await userEvent.keyboard("{Escape}");
     await settled();
     expect(mosaic.selected).toBeNull();
-    expect(cell("Halves").classList.contains("ring")).toBe(true);
+    expect(root().querySelectorAll(".ring")).toHaveLength(0);
+    expect(cell("Если — то").textContent).toBe("Если — то, In progress, an anchor skill");
     expect(sent).toEqual([LIARS, null]);
   });
 
@@ -235,11 +238,20 @@ describe("the choice of a cell", () => {
     const mosaic = await mountMosaic();
     const quarters = cell("Quarters");
     quarters.focus();
-    mosaic.goal = [GOAL[0] as (typeof GOAL)[number]];
+    mosaic.cognitiveMap = cognitiveMap(
+      MAP.modules.map((states) =>
+        moduleSkills(
+          states.moduleId,
+          states.skills.map((state) =>
+            state.skill === "quarters" ? { ...state, evidenceCount: 1 } : state,
+          ),
+        ),
+      ),
+    );
     await settled();
     expect(cell("Quarters")).toBe(quarters);
     expect(root().activeElement).toBe(quarters);
-    expect(quarters.textContent).toBe("Quarters, Locked");
+    expect(quarters.textContent).toBe("Quarters, In progress");
   });
 
   test("properties set before the element was registered are taken when it is", async () => {
@@ -247,7 +259,6 @@ describe("the choice of a cell", () => {
     const early = document.createElement(name) as unknown as NovatrailSkillMosaic;
     early.modules = MODULES;
     early.cognitiveMap = MAP;
-    early.goal = GOAL;
     early.selected = QUARTERS;
     document.body.append(early as unknown as HTMLElement);
     try {
@@ -349,7 +360,7 @@ describe("the look", () => {
     }
   });
 
-  test("the theme's paper, ink and accent reach the cards, their words and the goal's marks", async () => {
+  test("the theme's paper, ink and accent reach the cards, their words and the rings", async () => {
     const theme = document.createElement("div");
     theme.style.setProperty("--novatrail-skill-map-paper", "rgb(10, 20, 30)");
     theme.style.setProperty("--novatrail-skill-map-ink", "rgb(240, 240, 240)");
@@ -362,12 +373,12 @@ describe("the look", () => {
       expect(getComputedStyle(area.querySelector(".name") as Element).color).toBe(
         "rgb(240, 240, 240)",
       );
-      expect(getComputedStyle(root().querySelector(".ini.goal") as Element).backgroundColor).toBe(
+      // The ring of the path to the selected skill is the accent.
+      cell("Quarters").click();
+      await settled();
+      expect(getComputedStyle(cell("Halves").querySelector(".sq") as Element).boxShadow).toContain(
         "rgb(0, 113, 227)",
       );
-      expect(
-        getComputedStyle(cell("Quarters").querySelector(".star") as Element).backgroundColor,
-      ).toBe("rgb(0, 113, 227)");
       // The selected cell's frame and the anchor's diamond are the ink, seen on a dark paper.
       cell("Halves").click();
       await settled();

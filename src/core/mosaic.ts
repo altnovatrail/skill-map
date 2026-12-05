@@ -1,10 +1,9 @@
 // The mosaic of areas: every skill of every module of the cognitive map, each a cell in its area,
-// with the counts the areas' headings, app's title line and its goal bar show, and the path to a
-// skill. A cell is a skill of its own module, by its full ID: the module format gives no two
-// modules one skill, and modules meet only through anchor skills, which a cell marks. The state of
-// a cell is the module map's, by the same rule, so a skill shows the same on both.
+// with the counts the areas' headings and a consumer's title line show, and the path to a skill. A
+// cell is a skill of its own module, by its full ID: the module format gives no two modules one
+// skill, and modules meet only through anchor skills, which a cell marks. The state of a cell is
+// the module map's, by the same rule, so a skill shows the same on both.
 
-import type { GoalItem } from "@altnovatrail/contracts/novatrail/api/v1/cause_pb.js";
 import type {
   GetCognitiveMapResponse,
   ModuleSkills,
@@ -61,8 +60,6 @@ export interface MosaicCell {
   readonly prerequisites: readonly string[];
   /** Its prerequisites that are anchor skills, by ID, in the graph's order. */
   readonly anchorPrerequisites: readonly string[];
-  /** The number of the goal's item that names it, from 1, or null. */
-  readonly goal: number | null;
 }
 
 /** The counts of a set of cells. */
@@ -90,8 +87,6 @@ export interface MosaicArea extends Counts {
   readonly code: string;
   /** Its cells: by tier, then by module ID, then by local ID. */
   readonly cells: readonly MosaicCell[];
-  /** The number of the goal's item that names it, from 1, or null. */
-  readonly goal: number | null;
   /** How many of its cells are mastered, due for review, in progress and ready to start. */
   readonly bar: Readonly<Record<BarState, number>>;
 }
@@ -99,38 +94,12 @@ export interface MosaicArea extends Counts {
 /** The states the bar under an area's heading has a part for. */
 export type BarState = "mastered" | "review" | "practising" | "ready";
 
-/** How far an item of the goal is: an area's cells mastered, or a skill's steps. */
-export type GoalProgress =
-  | {
-      readonly kind: "area";
-      /** Its number in the goal, from 1. */
-      readonly item: number;
-      readonly area: string;
-      readonly mastered: number;
-      readonly graded: number;
-      /** Its cells in progress or ready to start that have tasks: what it could lead to now. */
-      readonly reachable: number;
-    }
-  | {
-      readonly kind: "skill";
-      readonly item: number;
-      readonly skill: string;
-      /** Whether the skill is a cell of the mosaic. */
-      readonly found: boolean;
-      /** The steps of its path: its prerequisites not mastered, and itself unless mastered. */
-      readonly steps: number;
-      /** The steps in progress or ready to start that have tasks. */
-      readonly reachable: number;
-    };
-
 /** The mosaic of a cognitive map. */
 export interface Mosaic extends Counts {
   /** The areas with cells, in the order of the closed list, an unknown code after them. */
   readonly areas: readonly MosaicArea[];
   /** Every cell, by its full ID. */
   readonly cells: ReadonlyMap<string, MosaicCell>;
-  /** How far each item of the goal is, in the goal's order; an item of neither kind is left out. */
-  readonly goal: readonly GoalProgress[];
 }
 
 /** Compares strings by their code units, as the IDs of the format are compared. */
@@ -161,11 +130,6 @@ export function masteredCell(cell: MosaicCell): boolean {
   return cell.shown === "mastered" || cell.shown === "review";
 }
 
-/** Whether an item of the goal could give a cell now: in progress or ready, with tasks. */
-function reachableCell(cell: MosaicCell): boolean {
-  return (cell.shown === "practising" || cell.shown === "ready") && !cell.noTasks;
-}
-
 /** The counts of some cells, the gain by the skills mastered at the window's start. */
 function countsOf(cells: readonly MosaicCell[], before: ReadonlySet<string> | null): Counts {
   const mastered = cells.filter(masteredCell).length;
@@ -182,26 +146,13 @@ function countsOf(cells: readonly MosaicCell[], before: ReadonlySet<string> | nu
 /**
  * The mosaic of a cognitive map at a time of the device. A module of the answer stands by its
  * first record, and only with its graph among `modules`, the first of its ID; a skill without a
- * tier stands nowhere, as on the module map. The goal's items are Profile.goal's.
+ * tier stands nowhere, as on the module map.
  */
-export function mosaic(
-  modules: readonly MosaicModule[],
-  map: MosaicMap,
-  goal: readonly GoalItem[],
-  now: Date,
-): Mosaic {
+export function mosaic(modules: readonly MosaicModule[], map: MosaicMap, now: Date): Mosaic {
   const graphs = new Map<string, MosaicModule>();
   for (const module of modules) {
     if (!graphs.has(module.manifest.id)) graphs.set(module.manifest.id, module);
   }
-  const goalSkills = new Map<string, number>();
-  const goalAreas = new Map<string, number>();
-  goal.forEach((item, index) => {
-    const into = item.item.case === "skill" ? goalSkills : goalAreas;
-    if (item.item.case !== undefined && !into.has(item.item.value)) {
-      into.set(item.item.value, index + 1);
-    }
-  });
 
   const cells = new Map<string, MosaicCell>();
   const seen = new Set<string>();
@@ -209,7 +160,7 @@ export function mosaic(
     const module = graphs.get(states.moduleId);
     if (seen.has(states.moduleId) || module === undefined) continue;
     seen.add(states.moduleId);
-    for (const cell of cellsOf(states, module, now, goalSkills)) cells.set(cell.skill, cell);
+    for (const cell of cellsOf(states, module, now)) cells.set(cell.skill, cell);
   }
 
   const order = Object.keys(AREAS.areas);
@@ -231,7 +182,6 @@ export function mosaic(
       return {
         code,
         cells: list,
-        goal: goalAreas.get(code) ?? null,
         bar: {
           mastered: list.filter((cell) => cell.shown === "mastered").length,
           review: list.filter((cell) => cell.shown === "review").length,
@@ -243,42 +193,11 @@ export function mosaic(
     });
 
   const all = areas.flatMap((area) => area.cells);
-  const partial = { areas, cells, ...countsOf(all, before) };
-  const progress: GoalProgress[] = [];
-  goal.forEach((item, index) => {
-    if (item.item.case === "area") {
-      const list = byArea.get(item.item.value) ?? [];
-      progress.push({
-        kind: "area",
-        item: index + 1,
-        area: item.item.value,
-        mastered: list.filter(masteredCell).length,
-        graded: list.filter((cell) => cell.shown !== "rubric" && cell.shown !== "none").length,
-        reachable: list.filter(reachableCell).length,
-      });
-    } else if (item.item.case === "skill") {
-      const path = pathTo(partial, item.item.value);
-      progress.push({
-        kind: "skill",
-        item: index + 1,
-        skill: item.item.value,
-        found: cells.has(item.item.value),
-        steps: path.length,
-        reachable: path.map((skill) => cells.get(skill)).filter((c) => c && reachableCell(c))
-          .length,
-      });
-    }
-  });
-  return { ...partial, goal: progress };
+  return { areas, cells, ...countsOf(all, before) };
 }
 
 /** The cells of one module, each skill with a tier, by the module map's rule of the states. */
-function cellsOf(
-  states: ModuleSkills,
-  module: MosaicModule,
-  now: Date,
-  goalSkills: ReadonlyMap<string, number>,
-): MosaicCell[] {
+function cellsOf(states: ModuleSkills, module: MosaicModule, now: Date): MosaicCell[] {
   const { graph, tiers } = module;
   const moduleId = module.manifest.id;
   const full = (id: string) => `${moduleId}/skill/${id}`;
@@ -310,7 +229,6 @@ function cellsOf(
           (source?.prerequisites ?? []).filter((other) => !Object.hasOwn(graph.skills, other)),
         ),
       ],
-      goal: goalSkills.get(full(id)) ?? null,
     });
   }
   return out;
@@ -346,19 +264,15 @@ export function pathTo(mosaic: Pick<Mosaic, "cells">, skill: string): readonly s
 }
 
 /**
- * The cells ringed as on the path to the goal: with a cell selected, the path to it; otherwise
- * the paths to the goal's skills. The skills themselves are not ringed.
+ * The cells ringed as on the path to the selected skill, the skill itself not ringed: none with no
+ * skill selected, or with one that is no cell.
  */
-export function ringed(mosaic: Mosaic, selected: string | null): ReadonlySet<string> {
-  const targets =
-    selected !== null && mosaic.cells.has(selected)
-      ? [selected]
-      : mosaic.goal.flatMap((item) => (item.kind === "skill" ? [item.skill] : []));
-  const ring = new Set<string>();
-  for (const target of targets) {
-    for (const skill of pathTo(mosaic, target)) if (skill !== target) ring.add(skill);
-  }
-  return ring;
+export function ringed(
+  mosaic: Pick<Mosaic, "cells">,
+  selected: string | null,
+): ReadonlySet<string> {
+  if (selected === null) return new Set();
+  return new Set(pathTo(mosaic, selected).filter((skill) => skill !== selected));
 }
 
 /**

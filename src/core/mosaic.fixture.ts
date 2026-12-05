@@ -3,7 +3,6 @@
 // names them itself, one skill falling to its subject's area. No learner's data: every value is
 // made up.
 
-import type { GoalItem } from "@altnovatrail/contracts/novatrail/api/v1/cause_pb.js";
 import type {
   GetCognitiveMapResponse,
   HistoryWeek,
@@ -116,13 +115,8 @@ export const MAP = cognitiveMap(
   [`${MODULE}/skill/count-objects`],
 );
 
-/** An item of the goal for the tutor. */
-export function goalItem(kind: "area" | "skill", value: string): GoalItem {
-  return { $typeName: "novatrail.api.v1.GoalItem", item: { case: kind, value } } as GoalItem;
-}
-
-/** The goal: the area of logic first, the skill quarters second. */
-export const GOAL = [goalItem("area", "logic"), goalItem("skill", `${MODULE}/skill/quarters`)];
+/** The goal for the tutor: the area of logic. */
+export const GOAL = "logic";
 
 export const MODULES = [FAIR_SHARES, ODD_ONE_OUT];
 

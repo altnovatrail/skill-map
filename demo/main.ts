@@ -2,25 +2,23 @@
 // the graph, the tiers, the manifest and the state the controls choose, and its view, language and
 // level of headings by attributes, as app is to; the theme by the element's custom properties, and
 // the width by its frame. The skills chosen by Practise are listed as skillchoose tells them, with
-// the time. Below it the mosaic of areas of the first slice's modules, in the state, month, goal,
-// skills with no tasks and right to change the goal its controls choose, in the same language,
-// theme and width; the cell selected is shown as skillselect tells it, and what a skill's window
-// asks for as skillchoose and skillgoal tell it. The star changes the page's goal, as app would
-// after SetGoal; a full goal's change only is listed. Last the map of a week of the same modules in
-// the mosaic's state, the week before it chosen, with the row pressed as areaselect tells it and
-// what the week gave as the week's counts give it. The page keeps nothing once it is closed.
+// the time. Below it the mosaic of areas of the first slice's modules, in the state, month and
+// skills with no tasks its controls choose, in the same language, theme and width; the cell
+// selected is shown as skillselect tells it, and what a skill's window asks for as skillchoose
+// tells it. Last the map of a week of the same modules in the mosaic's state, the week before it
+// and the goal's area chosen, with the row pressed as areaselect tells it and what the week gave as
+// the week's counts give it. The page keeps nothing once it is closed.
 
 import "../src/element/index.js";
 import "../src/element/mosaic.js";
 import { MODULE } from "../src/core/fair-shares.fixture.js";
-import { goalItem } from "../src/core/mosaic.fixture.js";
 import { type NovatrailSkillMap, TAG } from "../src/element/index.js";
 import { MOSAIC_TAG, type NovatrailSkillMosaic } from "../src/element/mosaic.js";
 import "../src/element/week.js";
 import { weekCounts } from "../src/core/mosaic-counts.js";
 import { type NovatrailSkillWeek, WEEK_TAG } from "../src/element/week.js";
 import { CHOICES } from "./graphs.js";
-import { FIRST_SLICE, type MosaicGoal, type MosaicPreset, mosaicData } from "./mosaic-data.js";
+import { FIRST_SLICE, type MosaicPreset, mosaicData } from "./mosaic-data.js";
 import { PRESETS, type Preset, stateOf } from "./states.js";
 import { type WeekChoice, weekData } from "./week-data.js";
 
@@ -36,11 +34,10 @@ const width = element<HTMLSelectElement>("width");
 const mosaic = document.querySelector(MOSAIC_TAG) as NovatrailSkillMosaic;
 const mosaicState = element<HTMLSelectElement>("mosaic-state");
 const month = element<HTMLSelectElement>("mosaic-month");
-const goal = element<HTMLSelectElement>("mosaic-goal");
 const tutor = element<HTMLSelectElement>("mosaic-tutor");
-const goalEdit = element<HTMLSelectElement>("mosaic-goal-edit");
 const week = document.querySelector(WEEK_TAG) as NovatrailSkillWeek;
 const weekChoice = element<HTMLSelectElement>("week-choice");
+const weekGoal = element<HTMLSelectElement>("week-goal");
 const weekArea = element<HTMLSelectElement>("week-area");
 /** The area whose row is pressed: the control's choice, or the learner's last press. */
 let pressed: string | null = weekArea.value === "" ? null : weekArea.value;
@@ -78,7 +75,6 @@ function drawLook(): void {
   for (const [name, value] of [
     ["lang", lang.value],
     ["heading-level", heading.value],
-    ["goal-edit", goalEdit.value],
   ] as const) {
     if (value === "") mosaic.removeAttribute(name);
     else mosaic.setAttribute(name, value);
@@ -114,10 +110,10 @@ function drawWeek(): void {
   week.modules = data.modules;
   week.week = data.week;
   week.previousWeek = data.previousWeek;
-  week.goal = data.goal;
+  week.goal = weekGoal.value === "" ? null : weekGoal.value;
   week.area = pressed;
   element("week-pressed").textContent = `Pressed: ${pressed ?? "none"}`;
-  const { gained } = weekCounts(data.modules, data.week, data.previousWeek, data.goal, now);
+  const { gained } = weekCounts(data.modules, data.week, data.previousWeek, week.goal, now);
   element("week-gained").textContent =
     gained === null
       ? "The first week: nothing to tell what it gave by."
@@ -126,14 +122,13 @@ function drawWeek(): void {
         : `+${gained.length} this week: ${gained.join(", ")}`;
 }
 
-/** The mosaic's data, from the first slice's modules in the state, month and goal chosen. */
+/** The mosaic's data, from the first slice's modules in the state and month chosen. */
 function drawMosaic(): void {
   const data = mosaicData(
     CHOICES,
     {
       preset: mosaicState.value as MosaicPreset,
       month: month.value === "yes",
-      goal: goal.value as MosaicGoal,
       tutor: tutor.value === "yes",
     },
     new Date(),
@@ -142,14 +137,13 @@ function drawMosaic(): void {
   element("mosaic-source").textContent = `${FIRST_SLICE.join(", ")} — ${source}`;
   mosaic.modules = data.modules;
   mosaic.cognitiveMap = data.cognitiveMap;
-  mosaic.goal = data.goal;
 }
 
 for (const control of [graph, state]) control.addEventListener("change", drawData);
-for (const control of [mosaicState, month, goal, tutor]) {
+for (const control of [mosaicState, month, tutor]) {
   control.addEventListener("change", drawMosaic);
 }
-for (const control of [mosaicState, weekChoice]) {
+for (const control of [mosaicState, weekChoice, weekGoal]) {
   control.addEventListener("change", drawWeek);
 }
 weekArea.addEventListener("change", () => {
@@ -175,17 +169,7 @@ function asked(words: string): void {
   element("asked").prepend(item);
 }
 mosaic.addEventListener("skillchoose", (event) => asked(`skillchoose ${event.detail.skill}`));
-mosaic.addEventListener("skillgoal", (event) => {
-  const { skill, action } = event.detail;
-  asked(`skillgoal ${action} ${skill}`);
-  if (action === "add") mosaic.goal = [...mosaic.goal, goalItem("skill", skill)];
-  if (action === "remove") {
-    mosaic.goal = mosaic.goal.filter(
-      (item) => !(item.item.case === "skill" && item.item.value === skill),
-    );
-  }
-});
-for (const control of [view, lang, theme, heading, width, goalEdit]) {
+for (const control of [view, lang, theme, heading, width]) {
   control.addEventListener("change", drawLook);
 }
 map.addEventListener("skillchoose", (event) => {

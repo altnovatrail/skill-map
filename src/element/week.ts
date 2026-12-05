@@ -6,7 +6,6 @@
 // of each of its modules: the skeleton while they load, the week bar, the chart and their play are
 // the consumer's. It keeps nothing of a learner's beyond its memory while it is on the page.
 
-import type { GoalItem } from "@altnovatrail/contracts/novatrail/api/v1/cause_pb.js";
 import type { HistoryWeek } from "@altnovatrail/contracts/novatrail/api/v1/progress_pb.js";
 import type { MosaicModule } from "../core/mosaic.js";
 import { weekMap } from "../core/week.js";
@@ -38,7 +37,7 @@ export class NovatrailSkillWeek extends HTMLElement {
   #modules: readonly MosaicModule[] = [];
   #week: HistoryWeek | null = null;
   #previousWeek: HistoryWeek | null = null;
-  #goal: readonly GoalItem[] = [];
+  #goal: string | null = null;
   #area: string | null = null;
   #scheduled = false;
   #drawn = false;
@@ -103,12 +102,15 @@ export class NovatrailSkillWeek extends HTMLElement {
     this.#schedule();
   }
 
-  /** The items of the goal for the tutor, as Profile.goal holds them: an area's number on its row. */
-  get goal(): readonly GoalItem[] {
+  /**
+   * The code of the area of the goal for the tutor, the goal's one item, or null with no goal: its
+   * row has a star in place of its initial. Anything but a code, an empty one too, is no goal.
+   */
+  get goal(): string | null {
     return this.#goal;
   }
-  set goal(goal: readonly GoalItem[]) {
-    this.#goal = goal ?? [];
+  set goal(goal: string | null) {
+    this.#goal = typeof goal === "string" && goal !== "" ? goal : null;
     this.#schedule();
   }
 
@@ -154,7 +156,8 @@ export class NovatrailSkillWeek extends HTMLElement {
     }
     this.#drawn = true;
     this.#tree.render({
-      week: weekMap(this.#modules, week, this.#previousWeek, this.#goal, new Date()),
+      week: weekMap(this.#modules, week, this.#previousWeek, new Date()),
+      goal: this.#goal,
       area: this.#area,
       words: wordsFor(this.getAttribute("lang")),
     });

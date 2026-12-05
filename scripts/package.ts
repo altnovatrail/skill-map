@@ -25,10 +25,7 @@ const MOSAIC = { types: "./lib/element/mosaic.d.ts", default: "./lib/element/mos
 const WEEK = { types: "./lib/element/week.d.ts", default: "./lib/element/week.js" };
 /** The rule of the states, one function for app's module card, which registers nothing. */
 const STATES = { types: "./lib/core/skill-states.d.ts", default: "./lib/core/skill-states.js" };
-/**
- * The counts of the mosaic and of a week, for app's title line, goal bar and week bar: nothing
- * registered.
- */
+/** The counts of the mosaic and of a week, for app's title line and week bar: nothing registered. */
 const COUNTS = { types: "./lib/core/mosaic-counts.d.ts", default: "./lib/core/mosaic-counts.js" };
 /** The entry points, by their subpaths in exports. */
 const ENTRIES: Readonly<Record<string, typeof ELEMENT>> = {

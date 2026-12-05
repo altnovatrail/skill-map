@@ -3,7 +3,7 @@
 // registers the hooks that hold the time and take the mosaic off after a test.
 
 import { afterEach, beforeEach, vi } from "vitest";
-import { GOAL, MAP, MODULES, NOW } from "../core/mosaic.fixture.js";
+import { MAP, MODULES, NOW } from "../core/mosaic.fixture.js";
 import { MOSAIC_TAG, type NovatrailSkillMosaic } from "./mosaic.js";
 
 /** Lets the element follow what was assigned: it updates once, after the task. */
@@ -14,14 +14,13 @@ let mosaic: NovatrailSkillMosaic | undefined;
 /** A mosaic of the synthetic map on the page, with the attributes and data given. */
 export async function mountMosaic(
   attributes: Readonly<Record<string, string>> = {},
-  data: Partial<Pick<NovatrailSkillMosaic, "modules" | "cognitiveMap" | "goal" | "selected">> = {},
+  data: Partial<Pick<NovatrailSkillMosaic, "modules" | "cognitiveMap" | "selected">> = {},
   parent: HTMLElement = document.body,
 ): Promise<NovatrailSkillMosaic> {
   mosaic = document.createElement(MOSAIC_TAG);
   for (const [name, value] of Object.entries(attributes)) mosaic.setAttribute(name, value);
   mosaic.modules = data.modules ?? MODULES;
   mosaic.cognitiveMap = data.cognitiveMap === undefined ? MAP : data.cognitiveMap;
-  mosaic.goal = data.goal ?? GOAL;
   mosaic.selected = data.selected ?? null;
   parent.append(mosaic);
   await settled();

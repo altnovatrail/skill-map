@@ -30,12 +30,12 @@ test("a past week is read an hour before seven days after it begins; the current
 });
 
 test("a week's cells stand in their state of that week, a review read against the week's end", () => {
-  const { mosaic } = weekMap(MODULES, LAST_WEEK, null, [], NOW);
+  const { mosaic } = weekMap(MODULES, LAST_WEEK, null, NOW);
   const shown = (skill: string) => mosaic.cells.get(skill)?.shown;
   // Due on 4 November, after the week ended: then it was mastered, now it is due.
   expect(shown(fair("count-objects"))).toBe("mastered");
   expect(
-    weekMap(MODULES, { ...LAST_WEEK, beginsAt: undefined }, null, [], NOW).mosaic.cells.get(
+    weekMap(MODULES, { ...LAST_WEEK, beginsAt: undefined }, null, NOW).mosaic.cells.get(
       fair("count-objects"),
     )?.shown,
   ).toBe("review");
@@ -46,29 +46,29 @@ test("a week's cells stand in their state of that week, a review read against th
 });
 
 test("the cells mastered in a week are those mastered at its end and not at the week before's", () => {
-  const { mosaic, gained } = weekMap(MODULES, THIS_WEEK, LAST_WEEK, GOAL, NOW);
+  const { mosaic, gained } = weekMap(MODULES, THIS_WEEK, LAST_WEEK, NOW);
   // groups, mastered before and due now, is no new skill; odd and equal-groups are, in the
   // mosaic's order: logic first, then numbers.
   expect(gained).toEqual([odd("odd"), fair("equal-groups")]);
-  expect(mosaic.areas.map((area) => [area.code, area.goal, area.mastered, area.graded])).toEqual([
-    ["logic", 1, 2, 3],
-    ["numbers", null, 2, 6],
-    ["language", null, 0, 0],
-    ["creativity", null, 0, 0],
+  expect(mosaic.areas.map((area) => [area.code, area.mastered, area.graded])).toEqual([
+    ["logic", 2, 3],
+    ["numbers", 2, 6],
+    ["language", 0, 0],
+    ["creativity", 0, 0],
   ]);
   expect(mosaic.gain).toBeNull();
 });
 
 test("a week with nothing new gives none, and the first week of the answer gives no list at all", () => {
-  expect(weekMap(MODULES, THIS_WEEK, THIS_WEEK, [], NOW).gained).toEqual([]);
-  expect(weekMap(MODULES, THIS_WEEK, null, [], NOW).gained).toBeNull();
+  expect(weekMap(MODULES, THIS_WEEK, THIS_WEEK, NOW).gained).toEqual([]);
+  expect(weekMap(MODULES, THIS_WEEK, null, NOW).gained).toBeNull();
 });
 
 test("a skill lost and mastered again, or one with no state the week before, counts as new", () => {
   const before = historyWeek("2026-10-26T00:00:00Z", [
     moduleSkills(MODULE, [skillState({ skill: "count-objects", evidenceCount: 9 })]),
   ]);
-  const { gained } = weekMap(MODULES, THIS_WEEK, before, [], NOW);
+  const { gained } = weekMap(MODULES, THIS_WEEK, before, NOW);
   expect(gained).toEqual([odd("groups"), odd("odd"), fair("count-objects"), fair("equal-groups")]);
 });
 
@@ -86,7 +86,7 @@ test("./mosaic-counts gives the week's counts: the map's, each area's and what t
   expect(counts.areas).toEqual([
     {
       code: "logic",
-      goal: 1,
+      isGoal: true,
       mastered: 2,
       graded: 3,
       byCriteria: 0,
@@ -96,7 +96,7 @@ test("./mosaic-counts gives the week's counts: the map's, each area's and what t
     },
     {
       code: "numbers",
-      goal: null,
+      isGoal: false,
       mastered: 2,
       graded: 6,
       byCriteria: 0,
@@ -106,7 +106,7 @@ test("./mosaic-counts gives the week's counts: the map's, each area's and what t
     },
     {
       code: "language",
-      goal: null,
+      isGoal: false,
       mastered: 0,
       graded: 0,
       byCriteria: 1,
@@ -116,7 +116,7 @@ test("./mosaic-counts gives the week's counts: the map's, each area's and what t
     },
     {
       code: "creativity",
-      goal: null,
+      isGoal: false,
       mastered: 0,
       graded: 0,
       byCriteria: 0,
@@ -125,8 +125,20 @@ test("./mosaic-counts gives the week's counts: the map's, each area's and what t
       gained: [],
     },
   ]);
-  const first = weekCounts(MODULES, LAST_WEEK, null, [], NOW);
+  const first = weekCounts(MODULES, LAST_WEEK, null, null, NOW);
   expect(first.gained).toBeNull();
   expect(first.areas.map((area) => area.gained)).toEqual([null, null, null, null]);
   expect(first.mastered).toBe(2);
+});
+
+test("the week's counts mark the goal's one area alone, and none with no goal or an unknown code", () => {
+  const marked = (goal: string | null) =>
+    weekCounts(MODULES, THIS_WEEK, LAST_WEEK, goal, NOW)
+      .areas.filter((area) => area.isGoal)
+      .map((area) => area.code);
+  expect(marked("numbers")).toEqual(["numbers"]);
+  expect(marked(GOAL)).toEqual(["logic"]);
+  expect(marked(null)).toEqual([]);
+  expect(marked("")).toEqual([]);
+  expect(marked("science")).toEqual([]);
 });

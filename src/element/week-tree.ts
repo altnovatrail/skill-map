@@ -1,10 +1,10 @@
 // The tree of the map of a week in the element's shadow root: a list with a row per area, each a
-// toggle button — pressed for the area the consumer chose — named by its words: the area's item of
-// the goal, its title and its count that week, and holding its cells in their state of that week, those
-// mastered in it ringed. The cells are hidden from the tree of accessibility: the row's count says
-// what they show, and the consumer names what the week gave beside the map. On new data the tree is
-// updated in place, by the area's code and the skill's full ID, so that the focus stays where it
-// was and a cell's colour can follow the week.
+// toggle button — pressed for the area the consumer chose — named by its words: "The goal" for the
+// goal's area, its title and its count that week, and holding its cells in their state of that
+// week, those mastered in it ringed. The cells are hidden from the tree of accessibility: the
+// row's count says what they show, and the consumer names what the week gave beside the map. On
+// new data the tree is updated in place, by the area's code and the skill's full ID, so that the
+// focus stays where it was and a cell's colour can follow the week.
 
 import { initials } from "../core/mosaic.js";
 import type { WeekMap } from "../core/week.js";
@@ -15,6 +15,8 @@ import { formatsOf, type Words } from "./words.js";
 /** What the tree is drawn from. */
 export interface WeekData {
   readonly week: WeekMap;
+  /** The code of the goal's area, or null with no goal. */
+  readonly goal: string | null;
   /** The code of the area whose row is pressed, or null. */
   readonly area: string | null;
   readonly words: Words;
@@ -25,7 +27,7 @@ interface RowNodes {
   readonly item: HTMLLIElement;
   readonly button: HTMLButtonElement;
   readonly initial: HTMLSpanElement;
-  /** The separator read out after the goal's item, none after an initial. */
+  /** The separator read out after the goal's star, none after an initial. */
   readonly afterGoal: HTMLSpanElement;
   readonly name: HTMLSpanElement;
   /** The separator read out between the title and the count. */
@@ -85,9 +87,9 @@ export class WeekTree {
         .replace("{mastered}", number.format(area.mastered))
         .replace("{count}", number.format(area.graded));
       nodes.button.setAttribute("aria-pressed", String(data.area === area.code));
-      // The name is the row's words, the separators read out and not shown: an item of the goal
-      // says "Goal N", and an initial, which only shortens the title, is not read.
-      if (area.goal === null) {
+      // The name is the row's words, the separators read out and not shown: the goal's star says
+      // "The goal", and an initial, which only shortens the title, is not read.
+      if (area.code !== data.goal) {
         nodes.initial.className = "ini";
         nodes.initial.textContent = shortened[index] ?? "";
         nodes.initial.removeAttribute("role");
@@ -96,13 +98,10 @@ export class WeekTree {
         nodes.afterGoal.textContent = "";
       } else {
         nodes.initial.className = "ini goal";
-        nodes.initial.textContent = String(area.goal);
+        nodes.initial.textContent = "★";
         nodes.initial.removeAttribute("aria-hidden");
         nodes.initial.setAttribute("role", "img");
-        nodes.initial.setAttribute(
-          "aria-label",
-          words.mosaic.goalArea.replace("{item}", String(area.goal)),
-        );
+        nodes.initial.setAttribute("aria-label", words.mosaic.goalArea);
         nodes.afterGoal.textContent = words.separator;
       }
       nodes.name.textContent = title;

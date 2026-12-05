@@ -5,7 +5,7 @@
 
 // The imports are static: Vitest rewrites a dynamic import() into a call of its runner, which this
 // frame does not have.
-import { GOAL, MAP, MODULES } from "../core/mosaic.fixture.js";
+import { MAP, MODULES } from "../core/mosaic.fixture.js";
 import { MOSAIC_TAG } from "./mosaic.js";
 
 const violations: string[] = [];
@@ -16,7 +16,6 @@ document.addEventListener("securitypolicyviolation", (event) => {
 const mosaic = document.createElement(MOSAIC_TAG);
 mosaic.modules = MODULES;
 mosaic.cognitiveMap = MAP;
-mosaic.goal = GOAL;
 document.body.append(mosaic);
 await new Promise((resolve) => setTimeout(resolve));
 await new Promise((resolve) => setTimeout(resolve));

@@ -3,7 +3,6 @@
 // makes it — with the first three cells mastered this week not yet mastered, the same as this
 // week, or none, the answer's first week. Made up, of no learner.
 
-import type { GoalItem } from "@altnovatrail/contracts/novatrail/api/v1/cause_pb.js";
 import type {
   HistoryWeek,
   ModuleSkills,
@@ -23,7 +22,6 @@ export interface WeekData {
   readonly modules: readonly MosaicModule[];
   readonly week: HistoryWeek;
   readonly previousWeek: HistoryWeek | null;
-  readonly goal: readonly GoalItem[];
 }
 
 const DAY = 24 * 60 * 60 * 1000;
@@ -54,7 +52,7 @@ function beforeMastered(
 
 /**
  * The map of a week from the page's graphs: the first slice in the state of a preset, the current
- * week of a history, with the goal of the mosaic's two items, and the week before it as chosen.
+ * week of a history, and the week before it as chosen.
  */
 export function weekData(
   choices: readonly PageGraph[],
@@ -62,13 +60,13 @@ export function weekData(
   choice: WeekChoice,
   now: Date,
 ): WeekData {
-  const { modules, cognitiveMap, goal } = mosaicData(
+  const { modules, cognitiveMap } = mosaicData(
     choices,
-    { preset, month: false, goal: "two", tutor: false },
+    { preset, month: false, tutor: false },
     now,
   );
   // The first three cells mastered, in the order the map draws them: skills that stand on it.
-  const drawn = mosaic(modules, cognitiveMap, [], now);
+  const drawn = mosaic(modules, cognitiveMap, now);
   const gained = new Set(
     drawn.areas
       .flatMap((area) => area.cells)
@@ -86,5 +84,5 @@ export function weekData(
           before,
           choice === "quiet" ? cognitiveMap.modules : beforeMastered(cognitiveMap.modules, gained),
         );
-  return { modules, week, previousWeek, goal };
+  return { modules, week, previousWeek };
 }

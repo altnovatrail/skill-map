@@ -56,28 +56,22 @@ console.log(word);
 // The mosaic of areas: its name gives its type, its properties the contract's types, and its event
 // holds on the element and on the document alike.
 import "@altnovatrail/skill-map/mosaic";
-import type { GoalItem } from "@altnovatrail/contracts/novatrail/api/v1/cause_pb.js";
 import type { GetCognitiveMapResponse } from "@altnovatrail/contracts/novatrail/api/v1/progress_pb.js";
 import type {
-  GoalAction,
   MosaicModule,
   NovatrailSkillMosaic,
-  SkillGoal,
-  SkillGoalEvent,
   SkillSelect,
   SkillSelectEvent,
 } from "@altnovatrail/skill-map/mosaic";
 import { type MosaicCounts, mosaicCounts } from "@altnovatrail/skill-map/mosaic-counts";
 
 declare const cognitiveMap: GetCognitiveMapResponse;
-declare const goal: GoalItem[];
 
 const modules: MosaicModule[] = [{ manifest, graph, tiers: { "count-objects": 1 }, areas: {} }];
 const mosaic: NovatrailSkillMosaic = document.createElement("novatrail-skill-mosaic");
 mosaic.modules = modules;
 mosaic.cognitiveMap = cognitiveMap;
 mosaic.cognitiveMap = null;
-mosaic.goal = goal;
 mosaic.selected = "example/fair-shares/skill/halves";
 mosaic.selected = null;
 mosaic.addEventListener("skillselect", (event) => {
@@ -89,33 +83,22 @@ document.addEventListener("skillselect", (event) => {
   const detail: SkillSelect = event.detail;
   console.log(detail.skill);
 });
-// A skill's window: the practice by the module map's event, the goal's star by its own.
-mosaic.setAttribute("goal-edit", "open");
+// A skill's window: the practice by the module map's event.
 mosaic.addEventListener("skillchoose", (event) => {
   const skill: string = event.detail.skill;
   console.log(skill);
 });
-mosaic.addEventListener("skillgoal", (event) => {
-  const asked: SkillGoalEvent = event;
-  const action: GoalAction = asked.detail.action;
-  console.log(asked.detail.skill, action);
-});
-document.addEventListener("skillgoal", (event) => {
-  const detail: SkillGoal = event.detail;
-  console.log(detail.action);
-});
-// @ts-expect-error An action of the star is one of three, not any word.
-const toggled: GoalAction = "toggle";
-console.log(toggled);
+// @ts-expect-error The mosaic has no goal.
+mosaic.goal = [];
 // @ts-expect-error The map is the contract's answer, not any object.
 mosaic.cognitiveMap = { modules: [] };
 // @ts-expect-error The detail is read only.
 document.addEventListener("skillselect", (event) => (event.detail.skill = null));
 
-// The counts of the mosaic, for the title line and the goal bar: the same data in.
-const counts: MosaicCounts = mosaicCounts(modules, cognitiveMap, goal, new Date());
+// The counts of the mosaic, for the title line: the same data in.
+const counts: MosaicCounts = mosaicCounts(modules, cognitiveMap, new Date());
 const gain: number | null = counts.gain;
-console.log(gain, counts.areas[0]?.code, counts.goal[0]?.kind);
+console.log(gain, counts.areas[0]?.code);
 
 // The map of a week: its name gives its type, its properties the contract's types, and its event
 // holds on the element and on the document alike; the week's counts take the same data.
@@ -137,7 +120,8 @@ const weekMap: NovatrailSkillWeek = document.createElement("novatrail-skill-week
 weekMap.modules = weekModules;
 weekMap.week = week;
 weekMap.previousWeek = weekBefore ?? null;
-weekMap.goal = goal;
+weekMap.goal = "logic";
+weekMap.goal = null;
 weekMap.area = "logic";
 weekMap.area = null;
 weekMap.week = null;
@@ -152,9 +136,14 @@ document.addEventListener("areaselect", (event) => {
 });
 // @ts-expect-error The week is the contract's, not any object.
 weekMap.week = { modules: [] };
+// @ts-expect-error The goal is one area's code, not the items of Profile.goal.
+weekMap.goal = [];
 // @ts-expect-error The detail is read only.
 document.addEventListener("areaselect", (event) => (event.detail.area = "logic"));
 
-const weekly: WeekCounts = weekCounts(modules, week, weekBefore ?? null, goal, new Date());
+const weekly: WeekCounts = weekCounts(modules, week, weekBefore ?? null, "logic", new Date());
 const gained: readonly string[] | null = weekly.gained;
-console.log(gained?.length, weekly.mastered, weekly.areas[0]?.gained);
+const marked: boolean | undefined = weekly.areas[0]?.isGoal;
+console.log(gained?.length, weekly.mastered, weekly.areas[0]?.gained, marked);
+// @ts-expect-error An area tells the goal's by isGoal, not by the number of an item.
+console.log(weekly.areas[0]?.goal);
