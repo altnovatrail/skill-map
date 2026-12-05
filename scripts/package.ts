@@ -2,14 +2,15 @@
 //
 //   node scripts/package.ts
 //
-// The four entry points and their declarations are where package.json says — the two elements,
-// the map's and the mosaic's, the rule of the states, ./states, and the counts of the mosaic,
-// ./mosaic-counts —, its sideEffects keep the elements' registrations, and the package's name
-// resolves to each; ./states and ./mosaic-counts import nothing outside the DOM-free part but the
-// closed list of areas of @altnovatrail/spec, and Node, which has no DOM, imports them; npm pack takes the build and nothing of the sources, the tests or
-// the tools; and no JavaScript of the build imports @altnovatrail/contracts, whose types alone the
-// package takes, so that app keeps one copy of the contracts' code, its own. Run from the
-// repository's root, inside the package, where Node resolves the package's own name.
+// The five entry points and their declarations are where package.json says — the three elements,
+// the map's, the mosaic's and the week's, the rule of the states, ./states, and the counts of the
+// mosaic and of a week, ./mosaic-counts —, its sideEffects keep the elements' registrations, and
+// the package's name resolves to each; ./states and ./mosaic-counts import nothing outside the
+// DOM-free part but the closed list of areas of @altnovatrail/spec, and Node, which has no DOM,
+// imports them; npm pack takes the build and nothing of the sources, the tests or the tools; and no
+// JavaScript of the build imports @altnovatrail/contracts, whose types alone the package takes, so
+// that app keeps one copy of the contracts' code, its own. Run from the repository's root, inside
+// the package, where Node resolves the package's own name.
 
 import { execFileSync } from "node:child_process";
 import { existsSync, readdirSync, readFileSync } from "node:fs";
@@ -20,28 +21,33 @@ import { fileURLToPath } from "node:url";
 const ELEMENT = { types: "./lib/element/index.d.ts", default: "./lib/element/index.js" };
 /** The mosaic's entry point, which registers it when imported. */
 const MOSAIC = { types: "./lib/element/mosaic.d.ts", default: "./lib/element/mosaic.js" };
+/** The map of a week's entry point, which registers it when imported. */
+const WEEK = { types: "./lib/element/week.d.ts", default: "./lib/element/week.js" };
 /** The rule of the states, one function for app's module card, which registers nothing. */
 const STATES = { types: "./lib/core/skill-states.d.ts", default: "./lib/core/skill-states.js" };
-/** The counts of the mosaic, one function for app's title line and goal bar: nothing registered. */
+/** The counts of the mosaic and of a week, for app's title line and week bar: nothing registered. */
 const COUNTS = { types: "./lib/core/mosaic-counts.d.ts", default: "./lib/core/mosaic-counts.js" };
 /** The entry points, by their subpaths in exports. */
 const ENTRIES: Readonly<Record<string, typeof ELEMENT>> = {
   ".": ELEMENT,
   "./mosaic": MOSAIC,
+  "./week": WEEK,
   "./states": STATES,
   "./mosaic-counts": COUNTS,
 };
-/** The entry points without the DOM, by subpath, each with the function it gives. */
-const DOM_FREE: Readonly<Record<string, string>> = {
-  states: "skillStates",
-  "mosaic-counts": "mosaicCounts",
+/** The entry points without the DOM, by subpath, each with the functions it gives. */
+const DOM_FREE: Readonly<Record<string, readonly string[]>> = {
+  states: ["skillStates"],
+  "mosaic-counts": ["mosaicCounts", "weekCounts"],
 };
 /** What sideEffects names: the elements' registrations, in the build and in the sources. */
 const SIDE_EFFECTS = [
   ELEMENT.default,
   MOSAIC.default,
+  WEEK.default,
   "./src/element/index.ts",
   "./src/element/mosaic.ts",
+  "./src/element/week.ts",
 ];
 /** The one module of another package a DOM-free entry point may import: the closed list of areas. */
 const AREAS_FILE = "@altnovatrail/spec/format/areas.json";
@@ -79,8 +85,8 @@ export function packProblems(paths: readonly string[]): string[] {
 }
 
 /**
- * Every problem with what package.json says of the entry points: there are four, each where
- * ENTRIES says, and sideEffects names the two elements' JavaScript, or a consumer's bundler would
+ * Every problem with what package.json says of the entry points: there are five, each where
+ * ENTRIES says, and sideEffects names the three elements' JavaScript, or a consumer's bundler would
  * drop their registration, and the sources' entries beside them, which the demo builds from: npm
  * pack takes nothing of src/, so for a consumer they name no file. ./states and ./mosaic-counts
  * have no side effect, and sideEffects does not name them.
@@ -93,7 +99,7 @@ export function manifestProblems(manifest: { exports?: unknown; sideEffects?: un
   } else {
     for (const entry of Object.keys(exports)) {
       if (!Object.hasOwn(ENTRIES, entry)) {
-        problems.push(`package.json exports ${entry}, besides the four entry points`);
+        problems.push(`package.json exports ${entry}, besides the five entry points`);
       }
     }
     for (const [entry, paths] of Object.entries(ENTRIES)) {
@@ -214,14 +220,16 @@ async function main(): Promise<string[]> {
   }
   const built = new Map(filesUnder("lib").map((path) => [path, readFileSync(path, "utf8")]));
   problems.push(...contractsProblems([...built].map(([path, text]) => ({ path, text }))));
-  for (const [entry, name] of Object.entries(DOM_FREE)) {
+  for (const [entry, names] of Object.entries(DOM_FREE)) {
     problems.push(...domFreeProblems(built, entry));
     // Node has no DOM: what reaches an element or the DOM fails here, on HTMLElement.
     const specifier = posix.join(manifest.name, entry);
     try {
       const module = await import(specifier);
-      if (typeof module[name] !== "function") {
-        problems.push(`${specifier} gives no function ${name}`);
+      for (const name of names) {
+        if (typeof module[name] !== "function") {
+          problems.push(`${specifier} gives no function ${name}`);
+        }
       }
     } catch (error) {
       problems.push(`${specifier} fails to import in Node: ${(error as Error).message}`);

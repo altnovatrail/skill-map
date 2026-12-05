@@ -4,8 +4,6 @@ import { MODULE, SKILL_MAP } from "./fair-shares.fixture.js";
 import {
   cognitiveMap,
   FAIR_SHARES,
-  GOAL,
-  goalItem,
   MAP,
   MODULES,
   moduleSkills,
@@ -15,59 +13,41 @@ import {
   ODD_SKILLS,
 } from "./mosaic.fixture.js";
 import { mosaic } from "./mosaic.js";
-import { goalTakes, type Placing, placeWindow, practiceOf, skillWindow } from "./skill-window.js";
+import { type Placing, placeWindow, practiceOf, skillWindow } from "./skill-window.js";
 
 const fair = (id: string) => `${MODULE}/skill/${id}`;
 const odd = (id: string) => `${ODD}/skill/${id}`;
-const drawn = mosaic(MODULES, MAP, GOAL, NOW);
+const drawn = mosaic(MODULES, MAP, NOW);
 
-test("a locked skill of the goal: its path, what it builds on, and the star to remove it", () => {
-  const window = skillWindow(drawn, fair("quarters"), GOAL.length, "open");
-  expect(window).toMatchObject({
-    areaGoal: null,
+test("a locked skill: its path, what it builds on, and a practice that does nothing", () => {
+  const window = skillWindow(drawn, fair("quarters"));
+  expect(window).toEqual({
+    cell: drawn.cells.get(fair("quarters")),
     teaches: [],
     path: [fair("halves")],
     buildsOn: [fair("explain-sharing"), fair("halves")],
     anchorsBefore: [],
     opens: [],
     practice: "locked",
-    goal: { action: "remove", primary: false },
   });
-  expect(window?.cell.skill).toBe(fair("quarters"));
 });
 
-test("a skill ready to start: its anchor prerequisite, and the star by the goal's size", () => {
-  const ready = fair("share-with-remainder");
-  expect(skillWindow(drawn, ready, 2, "open")).toMatchObject({
+test("a skill ready to start: its anchor prerequisite and its practice", () => {
+  expect(skillWindow(drawn, fair("share-with-remainder"))).toMatchObject({
     path: [],
     buildsOn: [fair("equal-groups")],
     anchorsBefore: [{ id: "core.multiplication-table", taughtBy: [] }],
     practice: "practise",
-    goal: { action: "add", primary: false },
-  });
-  expect(skillWindow(drawn, ready, 3, "open")?.goal).toEqual({ action: "change", primary: false });
-  expect(skillWindow(drawn, ready, 3, "pin")?.goal).toEqual({ action: "change", primary: false });
-  expect(skillWindow(drawn, ready, 0, null)?.goal).toBeNull();
-});
-
-test("a locked skill not in the goal makes the star the first action", () => {
-  const goal = [GOAL[0] as (typeof GOAL)[number]];
-  const map = mosaic(MODULES, MAP, goal, NOW);
-  expect(skillWindow(map, fair("quarters"), 1, "open")?.goal).toEqual({
-    action: "add",
-    primary: true,
   });
 });
 
-test("an area of the goal, and what a skill opens in its module", () => {
-  expect(skillWindow(drawn, odd("if-then"), 2, "open")).toMatchObject({
-    areaGoal: 1,
+test("what a skill teaches and what it opens in its module", () => {
+  expect(skillWindow(drawn, odd("if-then"))).toMatchObject({
     teaches: [{ id: "core.logical-reasoning", taughtBy: [] }],
     path: [],
     buildsOn: [odd("groups"), odd("odd")],
     opens: [odd("liars")],
     practice: "practise",
-    goal: { action: "add" },
   });
 });
 
@@ -86,12 +66,12 @@ test("across the modules: the other skills that teach the same anchor skill, and
       },
     } as unknown as SkillGraph,
   };
-  const map = mosaic([FAIR_SHARES, linked], MAP, GOAL, NOW);
-  expect(skillWindow(map, fair("halves"), 2, "open")).toMatchObject({
+  const map = mosaic([FAIR_SHARES, linked], MAP, NOW);
+  expect(skillWindow(map, fair("halves"))).toMatchObject({
     teaches: [{ id: "core.fractions-of-a-whole", taughtBy: [odd("odd")] }],
     opens: [fair("quarters"), odd("liars")],
   });
-  expect(skillWindow(map, odd("liars"), 2, "open")?.anchorsBefore).toEqual([
+  expect(skillWindow(map, odd("liars"))?.anchorsBefore).toEqual([
     { id: "core.fractions-of-a-whole", taughtBy: [odd("odd"), fair("halves")] },
   ]);
 });
@@ -109,38 +89,40 @@ test("a skill of the same module that teaches the same anchor skill is no other 
       },
     } as unknown as SkillGraph,
   };
-  const map = mosaic([twice, ODD_ONE_OUT], MAP, GOAL, NOW);
-  expect(skillWindow(map, fair("halves"), 2, "open")?.teaches).toEqual([
+  const map = mosaic([twice, ODD_ONE_OUT], MAP, NOW);
+  expect(skillWindow(map, fair("halves"))?.teaches).toEqual([
     { id: "core.fractions-of-a-whole", taughtBy: [] },
   ]);
-  expect(skillWindow(map, fair("quarters"), 2, "open")?.anchorsBefore).toEqual([
+  expect(skillWindow(map, fair("quarters"))?.anchorsBefore).toEqual([
     { id: "core.fractions-of-a-whole", taughtBy: [fair("equal-groups"), fair("halves")] },
   ]);
 });
 
-test("each state its practice; the goal takes no skill mastered, by criteria or not assessed", () => {
+test("each state its practice: more once mastered, review when due, write by criteria", () => {
   const cases = [
-    ["count-objects", "more", false],
-    ["equal-groups", "review", false],
-    ["explain-sharing", "write", false],
-    ["draw-shares", "practise", false],
-    ["halves", "practise", true],
-    ["quarters", "locked", true],
+    ["count-objects", "more"],
+    ["equal-groups", "review"],
+    ["explain-sharing", "write"],
+    ["draw-shares", "practise"],
+    ["halves", "practise"],
+    ["quarters", "locked"],
   ] as const;
-  for (const [id, practice, takes] of cases) {
+  for (const [id, practice] of cases) {
     const cell = drawn.cells.get(fair(id));
     if (cell === undefined) throw new Error(id);
-    expect([id, practiceOf(cell), goalTakes(cell)]).toEqual([id, practice, takes]);
-    if (!takes) expect(skillWindow(drawn, fair(id), 0, "open")?.goal).toBeNull();
+    expect([id, practiceOf(cell), skillWindow(drawn, fair(id))?.practice]).toEqual([
+      id,
+      practice,
+      practice,
+    ]);
   }
 });
 
-test("a skill not assessed has no path; one with no tasks has no practice and no star", () => {
-  expect(skillWindow(drawn, fair("draw-shares"), 2, "open")).toMatchObject({
+test("a skill not assessed has no path; one with no tasks has no practice", () => {
+  expect(skillWindow(drawn, fair("draw-shares"))).toMatchObject({
     path: [],
     buildsOn: [],
     practice: "practise",
-    goal: null,
   });
   const noTasks = cognitiveMap([
     moduleSkills(
@@ -151,39 +133,12 @@ test("a skill not assessed has no path; one with no tasks has no practice and no
     ),
     ODD_SKILLS,
   ]);
-  const map = mosaic(MODULES, noTasks, GOAL, NOW);
-  expect(skillWindow(map, fair("halves"), 2, "open")).toMatchObject({
-    practice: null,
-    goal: null,
-  });
-});
-
-test("an item of the goal is always taken out: mastered, by criteria, not assessed or with no tasks", () => {
-  const ids = ["count-objects", "equal-groups", "explain-sharing", "draw-shares", "halves"];
-  const goal = ids.map((id) => goalItem("skill", fair(id)));
-  const noTasks = cognitiveMap([
-    moduleSkills(
-      MODULE,
-      SKILL_MAP.skills.map((state) =>
-        state.skill === "halves" ? { ...state, noTasks: true } : state,
-      ),
-    ),
-    ODD_SKILLS,
-  ]);
-  const map = mosaic(MODULES, noTasks, goal, NOW);
-  for (const id of ids) {
-    for (const edit of ["open", "pin"] as const) {
-      expect([id, skillWindow(map, fair(id), goal.length, edit)?.goal]).toEqual([
-        id,
-        { action: "remove", primary: false },
-      ]);
-    }
-    expect(skillWindow(map, fair(id), goal.length, null)?.goal).toBeNull();
-  }
+  const map = mosaic(MODULES, noTasks, NOW);
+  expect(skillWindow(map, fair("halves"))?.practice).toBeNull();
 });
 
 test("a skill that is no cell has no window", () => {
-  expect(skillWindow(drawn, "example/nowhere/skill/x", 0, "open")).toBeNull();
+  expect(skillWindow(drawn, "example/nowhere/skill/x")).toBeNull();
 });
 
 test("the window's place: over the other column, under or over the card in one, a sheet below 600", () => {

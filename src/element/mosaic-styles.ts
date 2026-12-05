@@ -9,7 +9,7 @@
 // mosaic is narrower than two areas of 360 px and their gap, and a skill's window from a pop-over
 // to a sheet from the bottom where the window is narrower than 600 CSS px, app's threshold. The
 // theme is the module map's three custom properties, read inside the shadow tree: the paper of the
-// cards and the window, the ink of their words, and the accent of the goal, the actions and the
+// cards and the window, the ink of their words, and the accent of the actions, the rings and the
 // focus. A cell's colours are the package's, and its icon names its state, so that no colour alone
 // does. With forced colours the system's colours stand in. Nothing moves.
 
@@ -39,7 +39,7 @@ const LOOK: Readonly<Record<string, readonly [string, string, string]>> = {
   locked: ["#e5e5ea", "#636366", "none"],
   "no-tasks": ["#e5e5ea", "#636366", "1.5px solid #aeaeb2"],
   rubric: ["#f7f0fc", "#7a2ea8", "1.5px solid #7a2ea8"],
-  none: ["transparent", "#636366", "1px solid #c7c7cc"],
+  none: ["transparent", "#636366", "1px solid #8e8e93"],
 };
 
 /** The bar's part of each state: the mockup's, each 3:1 against the card. */
@@ -222,17 +222,6 @@ dialog.pop[data-sheet]::backdrop {
   width: 0.8125rem;
   height: 0.8125rem;
 }
-.tag-goal {
-  gap: 0.3125rem;
-  padding: 0 0.625rem;
-  background: ${accent};
-  color: #fff;
-}
-.tag-goal > svg {
-  flex: none;
-  width: 0.75rem;
-  height: 0.75rem;
-}
 .note {
   margin: 0;
   padding: 0.5rem 0.75rem;
@@ -241,10 +230,6 @@ dialog.pop[data-sheet]::backdrop {
   color: color-mix(in srgb, ${ink} 88%, ${paper});
   font-size: 0.8125rem;
   line-height: 1.125rem;
-}
-.note-goal {
-  background: color-mix(in srgb, ${accent} 10%, ${paper});
-  color: color-mix(in srgb, ${accent} 55%, ${ink});
 }
 .sub {
   display: flex;
@@ -382,14 +367,6 @@ dialog.pop[data-sheet]::backdrop {
   color: #636366;
   cursor: default;
 }
-.goal-go {
-  background: color-mix(in srgb, ${accent} 10%, ${paper});
-  color: ${accent};
-}
-.goal-go.prim {
-  background: ${accent};
-  color: #fff;
-}
 .go > svg {
   flex: none;
   width: 0.9375rem;
@@ -425,12 +402,20 @@ dialog.pop[data-sheet]::backdrop {
 }
 `;
 
-const looks = Object.entries(LOOK)
-  .map(
-    ([state, [fill, word, frame]]) =>
-      `:is(.sq, .tag-sq, .sw)[data-state="${state}"] { background: ${fill}; color: ${word}; border: ${frame}; }`,
-  )
-  .join("\n");
+/**
+ * The rules that give a square of the selector its state's fill, icon colour and frame, by its
+ * `data-state`: one table for the mosaic's cells and the map of a week's, so the two never part.
+ */
+export function cellLooks(selector: string): string {
+  return Object.entries(LOOK)
+    .map(
+      ([state, [fill, word, frame]]) =>
+        `${selector}[data-state="${state}"] { background: ${fill}; color: ${word}; border: ${frame}; }`,
+    )
+    .join("\n");
+}
+
+const looks = cellLooks(":is(.sq, .tag-sq, .sw)");
 const bars = Object.entries(BAR)
   .map(([state, colour]) => `.bar > [data-state="${state}"] { background: ${colour}; }`)
   .join("\n");
@@ -466,9 +451,6 @@ const CSS = `
   border-radius: ${line(16, 18)};
   background: ${paper};
 }
-.area.goal {
-  box-shadow: 0 0 0 2px ${accent};
-}
 .head {
   display: flex;
   flex-wrap: wrap;
@@ -488,11 +470,6 @@ const CSS = `
   color: color-mix(in srgb, ${ink} 85%, ${paper});
   font-size: ${line(12, 14)};
   font-weight: 700;
-}
-.ini.goal {
-  border-radius: ${line(12, 14)};
-  background: ${accent};
-  color: #fff;
 }
 .name {
   flex: 1 1 6rem;
@@ -591,24 +568,6 @@ ${looks}
 .tap[aria-expanded="true"] > .sq {
   outline: 3px solid ${ink};
 }
-.star {
-  position: absolute;
-  top: ${line(-5, -6)};
-  right: ${line(-5, -6)};
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  width: ${line(16, 18)};
-  height: ${line(16, 18)};
-  border-radius: 50%;
-  background: ${accent};
-  box-shadow: 0 0 0 2px ${paper};
-}
-.star > svg {
-  width: ${line(10, 11)};
-  height: ${line(10, 11)};
-  fill: #fff;
-}
 .diamond {
   position: absolute;
   bottom: ${line(-3, -4)};
@@ -633,9 +592,6 @@ ${WINDOW}
 @media (forced-colors: active) {
   .area {
     border: 1px solid CanvasText;
-  }
-  .area.goal {
-    outline: 2px solid Highlight;
   }
   .ini {
     border: 1px solid CanvasText;
@@ -664,13 +620,6 @@ ${WINDOW}
   .tap:focus-visible {
     outline-color: Highlight;
   }
-  .star {
-    forced-color-adjust: none;
-    background: Highlight;
-  }
-  .star > svg {
-    fill: HighlightText;
-  }
   .diamond {
     forced-color-adjust: none;
     background: CanvasText;
@@ -689,7 +638,7 @@ ${WINDOW}
     border-color: GrayText;
     color: GrayText;
   }
-  :is(.tag-goal, .step-i) {
+  .step-i {
     forced-color-adjust: none;
     background: Highlight;
     color: HighlightText;

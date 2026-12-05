@@ -35,9 +35,6 @@ export const CELL_ICONS: Readonly<Partial<Record<Shown, CellIcon>>> = {
   rubric: { stroke: "M2.4 2.8h7.2v5H5.4L3.4 9.4V7.8h-1z", width: 1.3 },
 };
 
-/** The star of a skill in the goal, in a 24 × 24 box. */
-export const STAR = "m12 3 2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1L3.2 9.5l6.1-.9z";
-
 const SVG = "http://www.w3.org/2000/svg";
 
 /** The icon of a state or mark, hidden from the tree of accessibility, or null for one without. */
@@ -90,7 +87,3 @@ export const CROSS = "M6 6l12 12M18 6L6 18";
 /** The hourglass of a skill with no tasks for the learner, where its practice would be. */
 export const HOURGLASS =
   "M6.5 3.5h11M6.5 20.5h11M8 3.5v3a4 4 0 0 0 8 0v-3M8 20.5v-3a4 4 0 0 1 8 0v3";
-
-/** The lock of the goal's button behind the PIN. */
-export const LOCK_GLYPH =
-  "M7 11h10a2 2 0 0 1 2 2v6a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2v-6a2 2 0 0 1 2-2zM8 11V8a4 4 0 0 1 8 0v3";

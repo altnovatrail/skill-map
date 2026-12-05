@@ -20,6 +20,8 @@ const build = [
   "lib/core/skill-states.d.ts",
   "lib/element/mosaic.js",
   "lib/element/mosaic.d.ts",
+  "lib/element/week.js",
+  "lib/element/week.d.ts",
   "lib/core/mosaic-counts.js",
   "lib/core/mosaic-counts.d.ts",
 ];
@@ -59,6 +61,8 @@ test("a package without its license, its notice or the build of an entry point i
     "npm pack leaves out lib/element/index.d.ts",
     "npm pack leaves out lib/element/mosaic.js",
     "npm pack leaves out lib/element/mosaic.d.ts",
+    "npm pack leaves out lib/element/week.js",
+    "npm pack leaves out lib/element/week.d.ts",
     "npm pack leaves out lib/core/skill-states.js",
     "npm pack leaves out lib/core/skill-states.d.ts",
     "npm pack leaves out lib/core/mosaic-counts.js",
@@ -69,16 +73,25 @@ test("a package without its license, its notice or the build of an entry point i
 const element = { types: "./lib/element/index.d.ts", default: "./lib/element/index.js" };
 const states = { types: "./lib/core/skill-states.d.ts", default: "./lib/core/skill-states.js" };
 const mosaic = { types: "./lib/element/mosaic.d.ts", default: "./lib/element/mosaic.js" };
+const week = { types: "./lib/element/week.d.ts", default: "./lib/element/week.js" };
 const counts = { types: "./lib/core/mosaic-counts.d.ts", default: "./lib/core/mosaic-counts.js" };
-const exports = { ".": element, "./mosaic": mosaic, "./states": states, "./mosaic-counts": counts };
+const exports = {
+  ".": element,
+  "./mosaic": mosaic,
+  "./week": week,
+  "./states": states,
+  "./mosaic-counts": counts,
+};
 const sideEffects = [
   "./lib/element/index.js",
   "./lib/element/mosaic.js",
+  "./lib/element/week.js",
   "./src/element/index.ts",
   "./src/element/mosaic.ts",
+  "./src/element/week.ts",
 ];
 
-test("the two elements, ./states and ./mosaic-counts are the entry points, and the registrations the side effects", () => {
+test("the three elements, ./states and ./mosaic-counts are the entry points, and the registrations the side effects", () => {
   expect(manifestProblems({ exports, sideEffects })).toEqual([]);
 });
 
@@ -89,9 +102,10 @@ test("the DOM-free part as an entry point, or an entry point elsewhere or missin
       sideEffects,
     }),
   ).toEqual([
-    "package.json exports ./core, besides the four entry points",
+    "package.json exports ./core, besides the five entry points",
     `package.json's entry point "." is not ${JSON.stringify(element)}`,
     `package.json's entry point "./mosaic" is not ${JSON.stringify(mosaic)}`,
+    `package.json's entry point "./week" is not ${JSON.stringify(week)}`,
     `package.json's entry point "./states" is not ${JSON.stringify(states)}`,
     `package.json's entry point "./mosaic-counts" is not ${JSON.stringify(counts)}`,
   ]);

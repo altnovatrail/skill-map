@@ -1,17 +1,15 @@
-// The tree of the mosaic in the element's shadow root: an area a section — its initial or its number
-// in the goal, its heading, the month's gain, its count and the bar of its states — and its skills a
+// The tree of the mosaic in the element's shadow root: an area a section — its initial, its
+// heading, the month's gain, its count and the bar of its states — and its skills a
 // list of cells, each a button whose name is the skill's title, its state and its marks, which
 // opens the skill's window. The tree is the mosaic's text alternative too: area after area, cell
 // after cell, in the order on the screen. On new data it is updated in place, by the area's code
 // and the skill's full ID, so that the focus stays where it was.
 
 import { AREAS, initials, type Mosaic, type MosaicCell, ringed } from "../core/mosaic.js";
-import { type GoalEdit, skillWindow } from "../core/skill-window.js";
-import { cellIcon, STAR } from "./cell-icons.js";
+import { skillWindow } from "../core/skill-window.js";
+import { cellIcon } from "./cell-icons.js";
 import { MosaicWindow, type Titled, type WindowActions } from "./mosaic-window.js";
 import { formatsOf, type Words } from "./words.js";
-
-const SVG = "http://www.w3.org/2000/svg";
 
 /** What the tree is drawn from. */
 export interface MosaicData {
@@ -22,10 +20,6 @@ export interface MosaicData {
   readonly modules: ReadonlyMap<string, Titled>;
   /** The selected skill's full ID, or null: its window is open. */
   readonly selected: string | null;
-  /** How many items the goal has. */
-  readonly goalItems: number;
-  /** Whether the viewer may change the goal. */
-  readonly edit: GoalEdit;
   readonly headingLevel: number;
   readonly words: Words;
 }
@@ -104,27 +98,11 @@ export class MosaicTree {
     mosaic.areas.forEach((area, index) => {
       keepAreas.add(area.code);
       const nodes = this.#area(area.code, data.headingLevel);
-      this.#place(this.#areas, nodes.section, previous);
+      place(this.#areas, nodes.section, previous);
       previous = nodes.section;
 
-      nodes.section.classList.toggle("goal", area.goal !== null);
       nodes.heading.textContent = titles[index] ?? area.code;
-      if (area.goal === null) {
-        nodes.initial.className = "ini";
-        nodes.initial.textContent = shortened[index] ?? "";
-        nodes.initial.removeAttribute("role");
-        nodes.initial.removeAttribute("aria-label");
-        nodes.initial.setAttribute("aria-hidden", "true");
-      } else {
-        nodes.initial.className = "ini goal";
-        nodes.initial.textContent = String(area.goal);
-        nodes.initial.removeAttribute("aria-hidden");
-        nodes.initial.setAttribute("role", "img");
-        nodes.initial.setAttribute(
-          "aria-label",
-          words.mosaic.goalArea.replace("{item}", String(area.goal)),
-        );
-      }
+      nodes.initial.textContent = shortened[index] ?? "";
       const number = formatsOf(words).number;
       if (area.gain !== null && area.gain > 0) {
         nodes.gain.hidden = false;
@@ -148,7 +126,7 @@ export class MosaicTree {
       area.cells.forEach((cell, at) => {
         keepCells.add(cell.skill);
         const cellNodes = this.#cell(cell.skill);
-        this.#place(nodes.list, cellNodes.item, before);
+        place(nodes.list, cellNodes.item, before);
         before = cellNodes.item;
         const prior = area.cells[at - 1];
         cellNodes.item.classList.toggle("next", prior !== undefined && prior.tier !== cell.tier);
@@ -175,10 +153,7 @@ export class MosaicTree {
 
   /** The selected skill's window, or none, the focus going back to the cell of the one it showed. */
   #drawWindow(data: MosaicData, titles: readonly string[]): void {
-    const shown =
-      data.selected === null
-        ? null
-        : skillWindow(data.mosaic, data.selected, data.goalItems, data.edit);
+    const shown = data.selected === null ? null : skillWindow(data.mosaic, data.selected);
     const index =
       shown === null ? -1 : data.mosaic.areas.findIndex((a) => a.code === shown.cell.area);
     const card = shown === null ? undefined : this.#areaNodes.get(shown.cell.area)?.section;
@@ -198,23 +173,10 @@ export class MosaicTree {
         area: titles[index] ?? shown.cell.area,
         words: data.words,
         headingLevel: Math.min(data.headingLevel + 1, 6),
-        edit: data.edit,
       },
       { card, areas: this.#areas },
       null,
     );
-  }
-
-  /** Puts a node right after another, or first, moving it only when it is not there yet. */
-  #place(parent: Element, node: Element, after: Element | null): void {
-    const want = after === null ? parent.firstElementChild : after.nextElementSibling;
-    if (want === node) return;
-    // Moving a node takes the focus off it: it is given back.
-    const root = node.getRootNode();
-    const active = root instanceof ShadowRoot ? root.activeElement : null;
-    const had = active instanceof HTMLElement && node.contains(active);
-    parent.insertBefore(node, want);
-    if (had) active.focus({ preventScroll: true });
   }
 
   /** The nodes of an area, made the first time it is drawn; its heading follows the level. */
@@ -226,6 +188,8 @@ export class MosaicTree {
       const head = document.createElement("div");
       head.className = "head";
       const initial = document.createElement("span");
+      initial.className = "ini";
+      initial.setAttribute("aria-hidden", "true");
       const heading = document.createElement(`h${level}`);
       heading.className = "name";
       const gain = document.createElement("span");
@@ -297,18 +261,6 @@ export class MosaicTree {
     square.dataset.state = cell.shown;
     const icon = cellIcon(cell.shown);
     if (icon !== null) square.append(icon);
-    if (cell.goal !== null) {
-      const star = document.createElement("span");
-      star.className = "star";
-      star.setAttribute("aria-hidden", "true");
-      const svg = document.createElementNS(SVG, "svg");
-      svg.setAttribute("viewBox", "0 0 24 24");
-      const path = document.createElementNS(SVG, "path");
-      path.setAttribute("d", STAR);
-      svg.append(path);
-      star.append(svg);
-      square.append(star);
-    }
     if (cell.anchor) {
       const diamond = document.createElement("span");
       diamond.className = "diamond";
@@ -328,20 +280,13 @@ export class MosaicTree {
         : words.states[cell.shown];
     const parts: (string | Node)[] = [title, words.separator, state];
     if (cell.anchor) parts.push(words.separator, words.mosaic.anchor);
-    if (cell.goal !== null) {
-      parts.push(words.separator, words.mosaic.goalSkill.replace("{item}", String(cell.goal)));
-    }
-    if (onRing) {
-      const target = data.selected === null ? null : data.titles.get(data.selected);
-      if (target === null || target === undefined) {
-        parts.push(words.separator, words.mosaic.onPath);
-      } else {
-        const [before = "", after = ""] = words.mosaic.neededFor.split("{skill}");
-        const name = document.createElement("span");
-        name.textContent = target.title;
-        if (target.lang !== "" && target.lang !== words.lang) name.lang = target.lang;
-        parts.push(words.separator, before, name, after);
-      }
+    const target = onRing && data.selected !== null ? data.titles.get(data.selected) : undefined;
+    if (target !== undefined) {
+      const [before = "", after = ""] = words.mosaic.neededFor.split("{skill}");
+      const name = document.createElement("span");
+      name.textContent = target.title;
+      if (target.lang !== "" && target.lang !== words.lang) name.lang = target.lang;
+      parts.push(words.separator, before, name, after);
     }
     label.append(...parts);
     button.replaceChildren(square, label);
@@ -355,4 +300,16 @@ export function areaTitle(code: string, lang: string): string {
         ?.title
     : undefined;
   return titles?.[lang] ?? titles?.en ?? code;
+}
+
+/** Puts a node right after another, or first, moving it only when it is not there yet. */
+export function place(parent: Element, node: Element, after: Element | null): void {
+  const want = after === null ? parent.firstElementChild : after.nextElementSibling;
+  if (want === node) return;
+  // Moving a node takes the focus off it: it is given back.
+  const root = node.getRootNode();
+  const active = root instanceof ShadowRoot ? root.activeElement : null;
+  const had = active instanceof HTMLElement && node.contains(active);
+  parent.insertBefore(node, want);
+  if (had) active.focus({ preventScroll: true });
 }
