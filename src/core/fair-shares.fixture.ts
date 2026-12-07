@@ -84,6 +84,8 @@ export function skillState(
     reviewDue: false,
     tasksPassed: false,
     noTasks: false,
+    solvedTasks: 0,
+    poolTasks: 0,
     ...fields,
   };
 }
