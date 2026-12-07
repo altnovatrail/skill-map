@@ -1,6 +1,6 @@
 import { expect, test } from "vitest";
 import { userEvent } from "vitest/browser";
-import { button, mount, mounted, tile, useMap } from "./map.fixture.js";
+import { button, examples, mount, mounted, settled, sheet, tile, useMap } from "./map.fixture.js";
 
 // The map with forced colours, in a browser context that is in the mode from the start: the
 // system's colours stand in for the consumer's theme, and the chosen tile and its chain stay apart
@@ -57,6 +57,31 @@ test("with forced colours the tiles are the system's buttons, whatever the consu
     const details = mounted().shadowRoot?.getElementById("details") as HTMLElement;
     expect(getComputedStyle(details).color).toBe(system("CanvasText"));
     expect(getComputedStyle(details).backgroundColor).toBe(system("Canvas"));
+  } finally {
+    mounted().remove();
+    theme.remove();
+  }
+});
+
+test("with forced colours the sheet of examples is framed on the system's canvas, its arrows the system's buttons, and its skeleton still", async () => {
+  const theme = document.createElement("div");
+  theme.style.setProperty("--novatrail-skill-map-paper", "rgb(10, 20, 30)");
+  document.body.append(theme);
+  try {
+    const map = await mount({ view: "learner" }, undefined, theme);
+    await userEvent.click(tile("Share with a remainder, Ready to start"));
+    map.examples = examples("loading");
+    await settled();
+    const paper = getComputedStyle(sheet()?.querySelector(".paper") as Element);
+    expect(paper.backgroundColor).toBe(system("Canvas"));
+    expect(paper.borderTopColor).toBe(system("CanvasText"));
+    expect(paper.borderTopStyle).toBe("solid");
+    const arrow = getComputedStyle(sheet()?.querySelector(".arrow.next") as Element);
+    expect(arrow.backgroundColor).toBe(system("ButtonFace"));
+    expect(arrow.color).toBe(system("ButtonText"));
+    const shape = getComputedStyle(sheet()?.querySelector(".skeleton") as Element);
+    expect(shape.borderTopStyle).toBe("dashed");
+    expect(shape.animationName).toBe("none");
   } finally {
     mounted().remove();
     theme.remove();
