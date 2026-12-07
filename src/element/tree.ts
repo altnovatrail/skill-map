@@ -6,8 +6,9 @@
 // wide enough for its tiers side by side they stand as columns, each tile level with the skills it
 // builds on, and every link has its line; where it is not they are bands top to bottom, and only
 // the chosen skill's chain has lines. A chosen skill lights its chain and dims the rest; its card
-// stands at the bottom of the window. On new data the tree is updated in place, by the skill's ID,
-// so that the focus and the chosen skill stay.
+// stands at the bottom of the window, and the examples the consumer gave for its skill on a
+// squared sheet in it. On new data the tree is updated in place, by the skill's ID, so that the
+// focus and the chosen skill stay.
 
 import type {
   GetSkillMapResponse,
@@ -38,6 +39,7 @@ import {
 } from "../core/states.js";
 import { ANCHOR_TITLES } from "./anchor-titles.js";
 import { ICONS, type IconValue } from "./icons.js";
+import type { ExamplePart, ExampleTask, SkillExamples } from "./index.js";
 import { Lines, SVG } from "./lines.js";
 import { formatsOf, formOf, type Words } from "./words.js";
 
@@ -47,6 +49,7 @@ export interface MapData {
   readonly tiers: Readonly<Record<string, number>>;
   readonly manifest: Manifest;
   readonly skillMap: GetSkillMapResponse | null;
+  readonly examples: SkillExamples | null;
   readonly view: View | null;
   readonly headingLevel: number;
   readonly now: Date;
@@ -65,6 +68,15 @@ interface BandNodes {
 interface TileNodes {
   readonly item: HTMLLIElement;
   readonly button: HTMLButtonElement;
+}
+
+/** The nodes of the card's sheet of examples, made once, so that an arrow keeps the focus. */
+interface SheetNodes {
+  readonly group: HTMLDivElement;
+  readonly count: HTMLSpanElement;
+  readonly previous: HTMLButtonElement;
+  readonly next: HTMLButtonElement;
+  readonly paper: HTMLDivElement;
 }
 
 /** The ID of the card, the one item that a tile's aria-controls names. */
@@ -108,6 +120,17 @@ export class MapTree {
   readonly #details: HTMLLIElement;
   readonly #practise: HTMLButtonElement;
   readonly #close: HTMLButtonElement;
+  /** The card's parts: its state and action, its links, and the sheet of examples between them. */
+  readonly #cardMain: HTMLDivElement;
+  readonly #cardLinks: HTMLDivElement;
+  readonly #sheet: SheetNodes;
+  /** Which example of the open card the sheet shows, from 0. */
+  #exampleAt = 0;
+  /** The example the paper holds, and how: drawn again only when either changes. */
+  #onPaper: { task: ExampleTask; state: SkillExamples["state"]; lang: string } | null = null;
+  readonly #open: (skill: string) => void;
+  /** The full ID of the skill whose card skillopen last told, or null with no such card open. */
+  #opened: string | null = null;
   #expanded: string | null = null;
   /** The full ID of the skill «Practise» chooses, set when it is drawn. */
   #chosen = "";
@@ -135,9 +158,10 @@ export class MapTree {
   readonly #ruler: HTMLElement;
   #connected = false;
 
-  constructor(root: ShadowRoot, choose: (skill: string) => void) {
+  constructor(root: ShadowRoot, choose: (skill: string) => void, open: (skill: string) => void) {
     this.#root = root;
     this.#choose = choose;
+    this.#open = open;
     this.#container = this.#element("div", "map");
     this.#legend = this.#element("ul", "legend");
     this.#legendNote = this.#element("p", "legend-note");
@@ -152,6 +176,10 @@ export class MapTree {
     this.#close = this.#element("button", "close");
     this.#close.type = "button";
     this.#close.addEventListener("click", () => this.#pick(null));
+    this.#cardMain = this.#element("div", "card-main");
+    this.#cardLinks = this.#element("div", "card-links");
+    this.#details.append(this.#cardMain, this.#cardLinks, this.#close);
+    this.#sheet = this.#sheetNodes();
     this.#container.addEventListener("keydown", (event) => {
       if (event.key === "Escape" && this.#expanded !== null) {
         event.preventDefault();
@@ -185,9 +213,11 @@ export class MapTree {
   render(data: MapData | null): void {
     const active = this.#root.activeElement;
     const focused = active === null ? undefined : this.#skillOf.get(active);
+    const onSheet = active !== null && this.#sheet.group.contains(active);
     const before = this.#layout;
     this.#data = data;
     if (data === null) {
+      this.#opened = null;
       this.#container.replaceChildren();
       this.#bands.clear();
       for (const { button } of this.#tiles.values()) this.#observer.unobserve(button);
@@ -204,6 +234,16 @@ export class MapTree {
     const map = layout(data.graph, data.tiers);
     const states = mapStates(data.graph, data.skillMap, data.now);
     if (this.#expanded !== null && !map.places.has(this.#expanded)) this.#expanded = null;
+    // The open card's skill by its full ID, a skill of the module's alone: an anchor skill has no
+    // examples. A new one — pressed, or a new module's under the card left open — starts from its
+    // first example and asks the consumer for its examples once it is drawn.
+    const open =
+      this.#expanded !== null && Object.hasOwn(data.graph.skills, this.#expanded)
+        ? fullSkillId(data.manifest.id, this.#expanded)
+        : null;
+    const opened = open !== null && open !== this.#opened;
+    if (open !== this.#opened) this.#exampleAt = 0;
+    this.#opened = open;
     const chain = this.#expanded === null ? null : chainOf(data.graph, map, this.#expanded);
     this.#layout = map;
     this.#states = states;
@@ -267,6 +307,12 @@ export class MapTree {
         if (target !== null) this.#tiles.get(target)?.button.focus({ preventScroll: true });
       }
     }
+    // An arrow the focus was on that new examples took away or hid hands it to the chosen tile.
+    if (onSheet && active !== null && (!active.isConnected || (active as HTMLElement).hidden)) {
+      const expanded = this.#expanded;
+      if (expanded !== null) this.#tiles.get(expanded)?.button.focus({ preventScroll: true });
+    }
+    if (opened && open !== null) this.#open(open);
   }
 
   /** Chooses a skill, or none, and puts the focus on its tile, or on the tile that was chosen. */
@@ -610,23 +656,129 @@ export class MapTree {
     }
 
     // The button «Practise» stays where it is while it stays: moving it would take the focus off it.
-    // Close comes last, so that the focus goes from the tile to «Practise» and the links first; it
-    // stands at the card's corner all the same.
-    const card = this.#details;
-    let head = card.firstElementChild as HTMLElement | null;
-    let rest = (head?.nextElementSibling ?? null) as HTMLElement | null;
-    if (head === null || rest === null) {
-      head = this.#element("div", "card-main");
-      rest = this.#element("div", "card-links");
-      card.replaceChildren(head, rest, this.#close);
-    }
+    // The sheet of examples comes after it and before the links, as the phone shows them; Close
+    // comes last, so that the focus goes from the tile to «Practise», the arrows and the links
+    // first; it stands at the card's corner all the same.
+    const head = this.#cardMain;
     if (action === this.#practise && this.#practise.parentNode === head) {
       for (const child of [...head.childNodes]) if (child !== this.#practise) child.remove();
       this.#practise.before(...main);
     } else {
       head.replaceChildren(...main, ...(action === null ? [] : [action]));
     }
-    rest.replaceChildren(...parts);
+    this.#cardLinks.replaceChildren(...parts);
+    const examples = anchor ? null : examplesOf(data, fullSkillId(data.manifest.id, id));
+    const { group } = this.#sheet;
+    if (examples === null) {
+      group.remove();
+      this.#onPaper = null;
+    } else {
+      this.#drawSheet(examples, data.words);
+      if (group.parentNode !== this.#details) this.#cardMain.after(group);
+    }
+    this.#details.classList.toggle("with-examples", examples !== null);
+  }
+
+  /** The sheet's nodes, made once: its head with the count and the arrows, and the paper. */
+  #sheetNodes(): SheetNodes {
+    const group = this.#element("div", "examples");
+    group.setAttribute("role", "group");
+    const head = this.#element("div", "examples-head");
+    const count = this.#element("span", "examples-count");
+    // The count names the example the arrows turned to: it is read out when it changes.
+    count.setAttribute("aria-live", "polite");
+    const arrow = (name: string, step: number) => {
+      const button = this.#element("button", `arrow ${name}`);
+      button.type = "button";
+      button.addEventListener("click", () => this.#flip(step));
+      return button;
+    };
+    const previous = arrow("previous", -1);
+    const next = arrow("next", 1);
+    const paper = this.#element("div", "paper");
+    head.append(count, previous, next);
+    group.append(head, paper);
+    return { group, count, previous, next, paper };
+  }
+
+  /** Turns the sheet to the example before or after, round from the last to the first. */
+  #flip(step: number): void {
+    const data = this.#data;
+    const id = this.#expanded;
+    if (data === null || id === null) return;
+    const examples = examplesOf(data, fullSkillId(data.manifest.id, id));
+    if (examples === null) return;
+    const count = examples.tasks.length;
+    this.#exampleAt = (((this.#exampleAt + step) % count) + count) % count;
+    this.#drawSheet(examples, data.words);
+  }
+
+  /**
+   * The sheet: "Example task · 1 of N" and the arrows, or "Example task" alone for one example, and
+   * the statement of the example it is turned to on the squared paper. The arrows stay the same
+   * nodes, so the focus stays on the one pressed.
+   */
+  #drawSheet(examples: SkillExamples, words: Words): void {
+    const { group, count, previous, next, paper } = this.#sheet;
+    const { tasks } = examples;
+    const many = tasks.length > 1;
+    this.#exampleAt %= tasks.length;
+    const at = this.#exampleAt;
+    const formats = formatsOf(words);
+    group.setAttribute("aria-label", words.examples.group);
+    const head = many
+      ? fill(words.examples.of, {
+          at: formats.number.format(at + 1),
+          count: formats.number.format(tasks.length),
+        }).join("")
+      : words.examples.one;
+    // The count is read out when it changes: a render that leaves it as it was leaves its text.
+    if (count.textContent !== head) count.textContent = head;
+    previous.hidden = !many;
+    next.hidden = !many;
+    previous.setAttribute("aria-label", words.examples.previous);
+    next.setAttribute("aria-label", words.examples.next);
+    // The paper is drawn again only for another example, state or language: a picture drawn
+    // again would load its address again, which the consumer may have let go once it loaded.
+    const task = tasks[at] as ExampleTask;
+    const drawn = this.#onPaper;
+    const { state } = examples;
+    if (drawn?.task === task && drawn.state === state && drawn.lang === words.lang) return;
+    this.#onPaper = { task, state, lang: words.lang };
+    paper.lang = task.lang;
+    paper.replaceChildren(...task.statement.flatMap((part) => this.#part(part, state, words)));
+  }
+
+  /**
+   * A part of the statement: a paragraph; a picture at its size, narrower where the paper is; while
+   * the pictures load, a skeleton of the same size, named out of sight; a picture that did not come,
+   * its words.
+   */
+  #part(part: ExamplePart, state: SkillExamples["state"], words: Words): Node[] {
+    if ("text" in part) return [this.#paragraph([part.text])];
+    const { picture, alt, width, height } = part;
+    const sized = width !== undefined && height !== undefined && width > 0 && height > 0;
+    if (state === "loading") {
+      const label = this.#element("span", "hidden-label");
+      label.textContent = words.examples.loading;
+      label.lang = words.lang;
+      const shape = this.#element("i", sized ? "skeleton sized" : "skeleton");
+      shape.setAttribute("aria-hidden", "true");
+      if (sized) {
+        shape.style.setProperty("--width", String(width));
+        shape.style.setProperty("--height", String(height));
+      }
+      return [label, shape];
+    }
+    if (picture === null) return alt === "" ? [] : [this.#paragraph([alt], "missing")];
+    const image = this.#element("img", "picture");
+    image.alt = alt;
+    image.src = picture;
+    if (sized) {
+      image.width = width;
+      image.height = height;
+    }
+    return [image];
   }
 
   /** A part of the card: a label, and a chip for each skill it names that chooses it. */
@@ -791,6 +943,14 @@ export function fill(
     const filled = values[value] ?? piece;
     return typeof filled === "string" || filled instanceof Node ? [filled] : [...filled];
   });
+}
+
+/** The examples the consumer gave for the skill of this full ID, or null where it gave none. */
+function examplesOf(data: MapData, skill: string): SkillExamples | null {
+  const { examples } = data;
+  return examples !== null && examples.skill === skill && examples.tasks.length > 0
+    ? examples
+    : null;
 }
 
 /** The word of a state, a mark or a holding. */

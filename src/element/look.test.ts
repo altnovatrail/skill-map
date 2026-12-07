@@ -2,11 +2,22 @@ import { expect, test } from "vitest";
 import { page, userEvent } from "vitest/browser";
 import { GRAPH, NO_TASKS } from "../core/fair-shares.fixture.js";
 import { ICONS, type IconValue } from "./icons.js";
-import { button, mount, mounted, settled, shadow, tile, useMap } from "./map.fixture.js";
+import {
+  button,
+  examples,
+  mount,
+  mounted,
+  settled,
+  shadow,
+  sheet,
+  tile,
+  useMap,
+} from "./map.fixture.js";
 
 // How the map looks: an icon beside each state's word, each state's own colours, a chosen skill's
 // chain lit and the rest dimmed, targets of 44 by 44 CSS pixels, a map that wraps at 320 CSS pixels,
-// the consumer's theme by custom properties, and nothing that moves.
+// the consumer's theme by custom properties, the sheet of a skill's examples beside the card's
+// links or under its action, and nothing that moves but a skeleton's light.
 
 useMap();
 
@@ -184,11 +195,14 @@ test("without state, a skill of verdict has no icon, and the marks keep theirs",
   expect(iconOf(button("Draw shares, Not assessed"))).toBe("none");
 });
 
-test("every button is 44 by 44 CSS pixels at least", async () => {
-  await mount();
+test("every button is 44 by 44 CSS pixels at least, the arrows of the examples too", async () => {
+  const map = await mount();
   await userEvent.click(tile("Share with a remainder, Ready to start"));
+  map.examples = examples("ready");
+  await settled();
   const buttons = [...shadow().querySelectorAll("button")];
   expect(buttons.map((node) => node.textContent)).toContain("Practise");
+  expect(buttons.filter((node) => node.classList.contains("arrow"))).toHaveLength(2);
   for (const node of buttons) {
     const { width, height } = node.getBoundingClientRect();
     expect(width, node.textContent ?? "").toBeGreaterThanOrEqual(44);
@@ -209,6 +223,13 @@ test("at 320 CSS pixels nothing scrolls sideways, a long title without spaces to
     await settled();
     await userEvent.click(tile("Count objects, Mastered"));
     await userEvent.click(button(`${"Q".repeat(120)}, Locked`));
+    // A sheet whose skeleton is wider than the card is no wider than it.
+    map.examples = {
+      ...examples("loading", "example/fair-shares/skill/quarters"),
+      tasks: [{ lang: "en", statement: [{ picture: null, alt: "Wide", width: 900, height: 90 }] }],
+    };
+    await settled();
+    expect(sheet()).not.toBeNull();
     // The card stands in the window, not in the map's frame: as wide as the window at most.
     const card = shadow().getElementById("details") as HTMLElement;
     for (const node of [map, ...shadow().querySelectorAll("*")]) {
@@ -272,14 +293,90 @@ test("the consumer's custom properties reach the shadow tree, and a value that i
   }
 });
 
-test("nothing moves: expanding runs no transition and no animation", async () => {
-  await mount();
+test("nothing moves but a skeleton's light: expanding and flipping run no transition and no animation", async () => {
+  const map = await mount();
   await userEvent.click(tile("Quarters, Locked"));
+  map.examples = examples("ready", "example/fair-shares/skill/quarters");
+  await settled();
+  await userEvent.click(page.getByRole("button", { name: "Next example" }));
   expect(shadow().getAnimations()).toEqual([]);
   for (const node of shadow().querySelectorAll("*")) {
     expect(getComputedStyle(node).transitionDuration).toBe("0s");
     expect(getComputedStyle(node).animationName).toBe("none");
   }
+  map.examples = examples("loading", "example/fair-shares/skill/quarters");
+  await settled();
+  const moving = shadow()
+    .getAnimations()
+    .map((animation) => (animation.effect as KeyframeEffect).target);
+  expect(moving).toEqual([...shadow().querySelectorAll(".skeleton")]);
+  expect(moving).toHaveLength(1);
+});
+
+test("the skeleton's light sweeps only under prefers-reduced-motion: no-preference", async () => {
+  await mount();
+  const sheets = shadow().adoptedStyleSheets;
+  const animated = sheets
+    .flatMap((sheet) => [...sheet.cssRules])
+    .filter((rule) => rule instanceof CSSStyleRule || rule instanceof CSSMediaRule)
+    .filter((rule) => rule.cssText.includes("animation"))
+    .filter(
+      (rule) => !(rule instanceof CSSMediaRule && rule.conditionText.includes("forced-colors")),
+    );
+  expect(animated.map((rule) => (rule as CSSMediaRule).conditionText)).toEqual([
+    "(prefers-reduced-motion: no-preference)",
+  ]);
+});
+
+test("the card with examples: at 1000 by 800 the sheet stands at the right of the card, its state, Practise and links at the left", async () => {
+  await page.viewport(1000, 800);
+  const frame = document.createElement("div");
+  frame.style.width = "900px";
+  document.body.append(frame);
+  try {
+    const map = await mount({ view: "learner" }, undefined, frame);
+    await userEvent.click(tile("Share with a remainder, Ready to start"));
+    map.examples = examples("ready");
+    await settled();
+    const box = (node: Element | null) => (node as Element).getBoundingClientRect();
+    const card = shadow().getElementById("details") as HTMLElement;
+    const main = box(card.querySelector(".card-main"));
+    const links = box(card.querySelector(".card-links"));
+    const group = box(sheet());
+    expect(group.left).toBeGreaterThanOrEqual(main.right);
+    expect(group.left).toBeGreaterThanOrEqual(links.right);
+    expect(links.top).toBeGreaterThanOrEqual(main.bottom);
+    expect(group.top).toBeCloseTo(main.top, 0);
+    expect(box(card).bottom).toBeLessThanOrEqual(window.innerHeight);
+    // The squared paper, its picture at its size.
+    const paper = sheet()?.querySelector(".paper") as HTMLElement;
+    expect(getComputedStyle(paper).backgroundImage).toContain("linear-gradient");
+    const image = box(paper.querySelector("img"));
+    expect([Math.round(image.width), Math.round(image.height)]).toEqual([288, 90]);
+  } finally {
+    mounted().remove();
+    frame.remove();
+    await page.viewport(414, 896);
+  }
+});
+
+test("the card with examples: at 414 by 896 the sheet stands under Practise, and the links under it", async () => {
+  const map = await mount();
+  await userEvent.click(tile("Share with a remainder, Ready to start"));
+  map.examples = examples("loading");
+  await settled();
+  const box = (node: Element | null) => (node as Element).getBoundingClientRect();
+  const card = shadow().getElementById("details") as HTMLElement;
+  const practise = box(card.querySelector(".practise"));
+  const group = box(sheet());
+  const links = box(card.querySelector(".card-links"));
+  expect(group.top).toBeGreaterThanOrEqual(practise.bottom);
+  expect(links.top).toBeGreaterThanOrEqual(group.bottom);
+  expect(group.left).toBeCloseTo(practise.left, 0);
+  // The skeleton has the picture's size, narrower than the paper here.
+  const shape = box(sheet()?.querySelector(".skeleton") ?? null);
+  expect(shape.width).toBeCloseTo(288, 0);
+  expect(shape.height).toBeCloseTo(90, 0);
 });
 
 test("the focus has a ring of the accent, outside the tile", async () => {

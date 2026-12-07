@@ -8,17 +8,19 @@ import {
   skillState,
   TIERS,
 } from "../core/fair-shares.fixture.js";
-import { NovatrailSkillMap, type SkillChooseEvent, TAG } from "./index.js";
+import { NovatrailSkillMap, type SkillChooseEvent, type SkillOpenEvent, TAG } from "./index.js";
 import {
   adopt,
   button,
   chip,
   chips,
+  examples,
   MANIFEST,
   mount,
   mounted,
   settled,
   shadow,
+  sheet,
   tile,
   useMap,
 } from "./map.fixture.js";
@@ -438,4 +440,223 @@ test("the properties give back what was assigned", async () => {
   expect(mounted().tiers).toBe(TIERS);
   expect(mounted().manifest).toBe(MANIFEST);
   expect(mounted().skillMap).toBe(SKILL_MAP);
+});
+
+describe("the examples of a skill on its card", () => {
+  const REMAINDER = "Share with a remainder, Ready to start";
+
+  test("a tile and a chip that open a card send skillopen with the skill's full ID; closing and an anchor skill send none", async () => {
+    await mount();
+    const events: SkillOpenEvent[] = [];
+    const listening = new AbortController();
+    document.addEventListener("skillopen", (event) => events.push(event), listening);
+    try {
+      await userEvent.click(tile(REMAINDER));
+      await userEvent.click(chip("Multiplication table, Held"));
+      await userEvent.click(chip(REMAINDER));
+      await userEvent.click(chip("Equal groups, Time to review"));
+      await userEvent.click(tile("Quarters, Locked"));
+      await userEvent.click(tile("Quarters, Locked"));
+    } finally {
+      listening.abort();
+    }
+    expect(events.map((event) => event.detail.skill)).toEqual([
+      "example/fair-shares/skill/share-with-remainder",
+      "example/fair-shares/skill/share-with-remainder",
+      "example/fair-shares/skill/equal-groups",
+      "example/fair-shares/skill/quarters",
+    ]);
+    const [event] = events;
+    expect(Object.isFrozen(event?.detail)).toBe(true);
+    expect(event?.bubbles && event.composed).toBe(true);
+    expect(event?.target).toBe(mounted());
+  });
+
+  test("the sheet stands after Practise and before the chips, with the first example, its count and its arrows", async () => {
+    const map = await mount();
+    map.addEventListener("skillopen", () => {
+      map.examples = examples("ready");
+    });
+    await userEvent.click(tile(REMAINDER));
+    await settled();
+    const group = sheet();
+    expect(group?.getAttribute("role")).toBe("group");
+    expect(group?.getAttribute("aria-label")).toBe("Example tasks");
+    expect(group?.previousElementSibling?.contains(shadow().querySelector(".practise"))).toBe(true);
+    expect(group?.nextElementSibling?.querySelector(".chip")).not.toBeNull();
+    expect(group?.querySelector(".examples-count")?.textContent).toBe("Example task · 1 of 3");
+    const paper = group?.querySelector(".paper") as HTMLElement;
+    expect(paper.lang).toBe("en");
+    expect(paper.querySelector("p")?.textContent).toBe(
+      "Seven sweets are shared by two children. How many are left over?",
+    );
+    const image = paper.querySelector("img") as HTMLImageElement;
+    expect([image.alt, image.width, image.height]).toEqual(["Seven sweets", 288, 90]);
+    await expect.element(page.getByRole("img", { name: "Seven sweets" })).toBeVisible();
+    await expect.element(page.getByRole("button", { name: "Next example" })).toBeVisible();
+  });
+
+  test("the arrows flip round, and the focus stays on the arrow pressed", async () => {
+    const map = await mount();
+    await userEvent.click(tile(REMAINDER));
+    map.examples = examples("ready");
+    await settled();
+    const count = () => sheet()?.querySelector(".examples-count")?.textContent;
+    const text = () => sheet()?.querySelector(".paper p")?.textContent;
+    const next = page.getByRole("button", { name: "Next example" });
+    await userEvent.click(next);
+    expect(count()).toBe("Example task · 2 of 3");
+    expect(text()).toBe("Share nine coins between four friends.");
+    expect(shadow().activeElement?.getAttribute("aria-label")).toBe("Next example");
+    await userEvent.keyboard("{Enter}");
+    await userEvent.keyboard("{Enter}");
+    expect(count()).toBe("Example task · 1 of 3");
+    expect(shadow().activeElement?.getAttribute("aria-label")).toBe("Next example");
+    await userEvent.click(page.getByRole("button", { name: "Previous example" }));
+    expect(count()).toBe("Example task · 3 of 3");
+    expect(sheet()?.querySelector("img")).toBeNull();
+    expect(shadow().activeElement?.getAttribute("aria-label")).toBe("Previous example");
+    // New state keeps the example the sheet is on, and a skill opened anew starts from the first.
+    map.skillMap = { ...SKILL_MAP };
+    await settled();
+    expect(count()).toBe("Example task · 3 of 3");
+    await userEvent.click(chip("Equal groups, Time to review"));
+    await userEvent.click(chip("Share with a remainder, Ready to start"));
+    expect(count()).toBe("Example task · 1 of 3");
+  });
+
+  test("while the pictures load, each one's place is a skeleton of its size, named out of sight, and the text stands", async () => {
+    const map = await mount();
+    await userEvent.click(tile(REMAINDER));
+    map.examples = examples("loading");
+    await settled();
+    const paper = sheet()?.querySelector(".paper") as HTMLElement;
+    expect(paper.querySelector("img")).toBeNull();
+    expect(paper.querySelector("p")?.textContent).toContain("Seven sweets");
+    const shape = paper.querySelector(".skeleton") as HTMLElement;
+    expect(shape.getAttribute("aria-hidden")).toBe("true");
+    expect(shape.getBoundingClientRect().width).toBeCloseTo(
+      Math.min(288, paper.clientWidth - 2 * 22),
+      0,
+    );
+    const box = shape.getBoundingClientRect();
+    expect(box.width / box.height).toBeCloseTo(288 / 90, 1);
+    expect(shape.previousElementSibling?.textContent).toBe("Loading the example");
+    expect(sheet()?.querySelector(".examples-count")?.textContent).toBe("Example task · 1 of 3");
+    // An example with no picture is drawn as when loaded.
+    await userEvent.click(page.getByRole("button", { name: "Previous example" }));
+    expect(paper.querySelector(".skeleton")).toBeNull();
+    expect(paper.textContent).toBe("Share ten apples among three baskets.");
+    // A picture with no size still has a place.
+    await userEvent.click(page.getByRole("button", { name: "Previous example" }));
+    expect((paper.querySelector(".skeleton") as HTMLElement).offsetHeight).toBeGreaterThan(0);
+  });
+
+  test("one example has neither the count nor the arrows; a picture that did not come stands as its words", async () => {
+    const map = await mount();
+    await userEvent.click(tile(REMAINDER));
+    const [first] = examples("ready").tasks;
+    map.examples = {
+      skill: "example/fair-shares/skill/share-with-remainder",
+      state: "ready",
+      tasks: [
+        {
+          lang: "en",
+          statement: [
+            ...(first?.statement.slice(0, 1) ?? []),
+            { picture: null, alt: "Seven sweets", width: 288, height: 90 },
+            { picture: null, alt: "" },
+          ],
+        },
+      ],
+    };
+    await settled();
+    expect(sheet()?.querySelector(".examples-count")?.textContent).toBe("Example task");
+    expect(page.getByRole("button", { name: "Next example" }).query()).toBeNull();
+    expect(page.getByRole("button", { name: "Previous example" }).query()).toBeNull();
+    expect([...(sheet()?.querySelectorAll(".paper p") ?? [])].map((p) => p.textContent)).toEqual([
+      "Seven sweets are shared by two children. How many are left over?",
+      "Seven sweets",
+    ]);
+  });
+
+  test("examples of another skill, none, or an empty list draw no sheet", async () => {
+    const map = await mount();
+    await userEvent.click(tile(REMAINDER));
+    map.examples = examples("ready", "example/fair-shares/skill/quarters");
+    await settled();
+    expect(sheet()).toBeNull();
+    expect(shadow().getElementById("details")?.classList.contains("with-examples")).toBe(false);
+    map.examples = { ...examples("ready"), tasks: [] };
+    await settled();
+    expect(sheet()).toBeNull();
+    map.examples = examples("ready");
+    await settled();
+    expect(sheet()).not.toBeNull();
+    map.examples = null;
+    await settled();
+    expect(sheet()).toBeNull();
+    // An anchor skill's card has none, whatever the examples name.
+    map.examples = examples("ready", "example/fair-shares/skill/core.multiplication-table");
+    await userEvent.click(tile("Multiplication table, Held"));
+    expect(sheet()).toBeNull();
+  });
+
+  test("a render leaves the count and the picture as they were, and examples that take an arrow away hand the focus to the chosen tile", async () => {
+    const map = await mount();
+    await userEvent.click(tile(REMAINDER));
+    map.examples = examples("ready");
+    await settled();
+    const count = sheet()?.querySelector(".examples-count")?.firstChild;
+    const image = sheet()?.querySelector("img");
+    map.skillMap = { ...SKILL_MAP };
+    map.examples = { ...(map.examples as NonNullable<typeof map.examples>) };
+    await settled();
+    expect(sheet()?.querySelector(".examples-count")?.firstChild).toBe(count);
+    expect(sheet()?.querySelector("img")).toBe(image);
+    await userEvent.click(page.getByRole("button", { name: "Next example" }));
+    map.examples = { ...examples("ready"), tasks: examples("ready").tasks.slice(0, 1) };
+    await settled();
+    expect(shadow().activeElement).toBe(button(REMAINDER));
+    await userEvent.click(page.getByRole("button", { name: "Practise" }));
+    map.examples = examples("ready");
+    await settled();
+    await userEvent.click(page.getByRole("button", { name: "Previous example" }));
+    map.examples = null;
+    await settled();
+    expect(shadow().activeElement).toBe(button(REMAINDER));
+  });
+
+  test("another module under a card left open sends skillopen for its skill, and its sheet starts from its first example", async () => {
+    const map = await mount();
+    const events: SkillOpenEvent[] = [];
+    map.addEventListener("skillopen", (event) => events.push(event));
+    await userEvent.click(tile(REMAINDER));
+    map.examples = examples("ready");
+    await settled();
+    await userEvent.click(page.getByRole("button", { name: "Next example" }));
+    map.manifest = { ...MANIFEST, id: "example/other-shares" } as typeof MANIFEST;
+    await settled();
+    expect(events.map((event) => event.detail.skill)).toEqual([
+      "example/fair-shares/skill/share-with-remainder",
+      "example/other-shares/skill/share-with-remainder",
+    ]);
+    expect(sheet()).toBeNull();
+    map.examples = examples("ready", "example/other-shares/skill/share-with-remainder");
+    await settled();
+    expect(sheet()?.querySelector(".examples-count")?.textContent).toBe("Example task · 1 of 3");
+  });
+
+  test("the sheet speaks Russian by lang, and the statement keeps its own language", async () => {
+    const map = await mount({ view: "learner", lang: "ru" });
+    await userEvent.click(tile("Share with a remainder, Можно начинать"));
+    map.examples = examples("loading");
+    await settled();
+    expect(sheet()?.getAttribute("aria-label")).toBe("Примеры задач");
+    expect(sheet()?.querySelector(".examples-count")?.textContent).toBe("Пример задачи · 1 из 3");
+    expect(sheet()?.querySelector(".paper")?.getAttribute("lang")).toBe("en");
+    const label = sheet()?.querySelector(".hidden-label") as HTMLElement;
+    expect([label.textContent, label.lang]).toEqual(["Пример загружается", "ru"]);
+    await expect.element(page.getByRole("button", { name: "Следующий пример" })).toBeVisible();
+  });
 });

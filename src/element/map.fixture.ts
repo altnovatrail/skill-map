@@ -85,3 +85,42 @@ export function useMap(): void {
     vi.useRealTimers();
   });
 }
+
+/** A picture the tests load without the network: a blank SVG of the size given. */
+export const picture = (width: number, height: number) =>
+  `data:image/svg+xml,${encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" width="${width}" height="${height}"/>`)}`;
+
+/**
+ * Three examples of share-with-remainder, as app gives them after skillopen: the first with a
+ * picture of 288 by 90, the second with one of no size, the third text alone.
+ */
+export function examples(
+  state: "loading" | "ready",
+  skill = `${MODULE}/skill/share-with-remainder`,
+): NonNullable<NovatrailSkillMap["examples"]> {
+  const ready = state === "ready";
+  return {
+    skill,
+    state,
+    tasks: [
+      {
+        lang: "en",
+        statement: [
+          { text: "Seven sweets are shared by two children. How many are left over?" },
+          { picture: ready ? picture(288, 90) : null, alt: "Seven sweets", width: 288, height: 90 },
+        ],
+      },
+      {
+        lang: "en",
+        statement: [
+          { text: "Share nine coins between four friends." },
+          { picture: ready ? picture(40, 40) : null, alt: "Nine coins" },
+        ],
+      },
+      { lang: "en", statement: [{ text: "Share ten apples among three baskets." }] },
+    ],
+  };
+}
+
+/** The card's sheet of examples, if it has one. */
+export const sheet = () => shadow().querySelector<HTMLElement>(".examples");

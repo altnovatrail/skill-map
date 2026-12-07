@@ -6,6 +6,7 @@ interface Result {
   readonly sheets: number;
   readonly inline: number;
   readonly lines: number;
+  readonly skeleton: number;
 }
 
 /**
@@ -26,10 +27,17 @@ async function strictFrame(): Promise<{ frame: HTMLIFrameElement; result: Result
   return { frame, result: window()?.cspResult as Result };
 }
 
-test("under a policy without 'unsafe-inline' the map is styled, its lines drawn, and nothing is refused", async () => {
+test("under a policy without 'unsafe-inline' the map is styled, its lines drawn, a skeleton sized, and nothing is refused", async () => {
   const { frame, result } = await strictFrame();
   try {
-    expect(result).toEqual({ violations: [], display: "flex", sheets: 1, inline: 0, lines: 4 });
+    expect(result).toEqual({
+      violations: [],
+      display: "flex",
+      sheets: 1,
+      inline: 0,
+      lines: 4,
+      skeleton: 120,
+    });
   } finally {
     frame.remove();
   }

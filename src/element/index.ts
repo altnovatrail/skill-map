@@ -1,7 +1,8 @@
 // The package's entry point ".": importing it registers <novatrail-skill-map>, the element app
 // draws a module's skill map with. Data comes in by properties, the view, the
 // language and the level of headings by attributes, and the choice of a skill goes out by the
-// event skillchoose; there are no methods. The map keeps nothing of a learner's beyond its memory
+// event skillchoose, a card opened by skillopen, after which the consumer gives that skill's
+// example tasks by the property examples; there are no methods. The map keeps nothing of a learner's beyond its memory
 // while it is on the page.
 
 import type { GetSkillMapResponse } from "@altnovatrail/contracts/novatrail/api/v1/progress_pb.js";
@@ -26,6 +27,57 @@ export interface SkillChoose {
 /** The event the map sends when the learner chooses a skill to practise. */
 export type SkillChooseEvent = CustomEvent<SkillChoose>;
 
+/** What skillopen carries: the full ID of the skill whose card opened. */
+export interface SkillOpen {
+  /** The module's ID, `skill` and the skill's ID in the module, joined by `/`. */
+  readonly skill: string;
+}
+
+/**
+ * The event the map sends when a tile or a chip opens the card of a skill of the module: the
+ * consumer may then give the skill's examples. An anchor skill's card sends none.
+ */
+export type SkillOpenEvent = CustomEvent<SkillOpen>;
+
+/** A part of an example's statement: a paragraph, or a picture. */
+export type ExamplePart =
+  | {
+      /** A paragraph, as plain text. */
+      readonly text: string;
+    }
+  | {
+      /**
+       * The address the consumer made for the picture, which an img loads; null where it could not
+       * load it, and the picture's alt stands in its place.
+       */
+      readonly picture: string | null;
+      /** What the picture shows, in words; empty for one that only decorates. */
+      readonly alt: string;
+      /** The size the picture is shown at, in CSS px, narrower where the sheet is. */
+      readonly width?: number;
+      readonly height?: number;
+    };
+
+/** One example task of a skill: its statement alone, with no answer, in its language. */
+export interface ExampleTask {
+  readonly statement: readonly ExamplePart[];
+  /** The language of the statement, the module's explanation language. */
+  readonly lang: string;
+}
+
+/** The examples of the skill whose card is open, as the consumer gives them after skillopen. */
+export interface SkillExamples {
+  /** The skill's full ID, as skillopen gave it: examples of another skill are not drawn. */
+  readonly skill: string;
+  /**
+   * `loading` while the pictures load, each one's place a skeleton of its size, and `ready`
+   * once they are in.
+   */
+  readonly state: "loading" | "ready";
+  /** The examples in the order the card flips them; none draws no sheet. */
+  readonly tasks: readonly ExampleTask[];
+}
+
 /** The skill map of one module: its skills in tiers, with the learner model's state over them. */
 export class NovatrailSkillMap extends HTMLElement {
   static readonly observedAttributes = ["view", "lang", "heading-level"];
@@ -34,6 +86,7 @@ export class NovatrailSkillMap extends HTMLElement {
   #tiers: Readonly<Record<string, number>> | null = null;
   #manifest: Manifest | null = null;
   #skillMap: GetSkillMapResponse | null = null;
+  #examples: SkillExamples | null = null;
   #scheduled = false;
   readonly #tree: MapTree;
 
@@ -43,7 +96,7 @@ export class NovatrailSkillMap extends HTMLElement {
     // which hides the accessor: it is taken out and assigned again, through the accessor.
     const own = this as unknown as Record<string, unknown>;
     const early: [string, unknown][] = [];
-    for (const name of ["graph", "tiers", "manifest", "skillMap"]) {
+    for (const name of ["graph", "tiers", "manifest", "skillMap", "examples"]) {
       if (Object.hasOwn(this, name)) {
         early.push([name, own[name]]);
         delete own[name];
@@ -51,15 +104,20 @@ export class NovatrailSkillMap extends HTMLElement {
     }
     const root = this.attachShadow({ mode: "open" });
     root.adoptedStyleSheets = [styles()];
-    this.#tree = new MapTree(root, (skill) => {
+    const send = (type: "skillchoose" | "skillopen", skill: string) => {
       this.dispatchEvent(
-        new CustomEvent<SkillChoose>("skillchoose", {
+        new CustomEvent<SkillChoose | SkillOpen>(type, {
           bubbles: true,
           composed: true,
           detail: Object.freeze({ skill }),
         }),
       );
-    });
+    };
+    this.#tree = new MapTree(
+      root,
+      (skill) => send("skillchoose", skill),
+      (skill) => send("skillopen", skill),
+    );
     for (const [name, value] of early) Reflect.set(this, name, value);
   }
 
@@ -96,6 +154,15 @@ export class NovatrailSkillMap extends HTMLElement {
   }
   set skillMap(skillMap: GetSkillMapResponse | null) {
     this.#skillMap = skillMap;
+    this.#schedule();
+  }
+
+  /** The examples of the skill whose card is open, or null for none. */
+  get examples(): SkillExamples | null {
+    return this.#examples;
+  }
+  set examples(examples: SkillExamples | null) {
+    this.#examples = examples;
     this.#schedule();
   }
 
@@ -136,6 +203,7 @@ export class NovatrailSkillMap extends HTMLElement {
             tiers,
             manifest,
             skillMap: this.#skillMap,
+            examples: this.#examples,
             view: viewOf(this.getAttribute("view")),
             headingLevel: headingLevel(this.getAttribute("heading-level")),
             now: new Date(),
@@ -165,5 +233,6 @@ declare global {
   // and on the document alike.
   interface GlobalEventHandlersEventMap {
     skillchoose: SkillChooseEvent;
+    skillopen: SkillOpenEvent;
   }
 }

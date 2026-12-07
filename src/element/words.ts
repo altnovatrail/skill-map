@@ -67,8 +67,24 @@ export interface Words {
   /** The day of the next review, with {date}. */
   readonly reviewOn: string;
   readonly reviewDue: string;
+  /** The skill's example tasks on the card's sheet. */
+  readonly examples: ExampleWords;
   /** The words of the mosaic of areas. */
   readonly mosaic: MosaicWords;
+}
+
+/** The words of the sheet of a skill's example tasks in its card. */
+export interface ExampleWords {
+  /** The name of the sheet's group. */
+  readonly group: string;
+  /** Over the sheet of a skill with one example. */
+  readonly one: string;
+  /** Over the sheet of a skill with more, with {at} and {count}: "Example task · 1 of 3". */
+  readonly of: string;
+  readonly previous: string;
+  readonly next: string;
+  /** In the place of a picture still loading, out of sight. */
+  readonly loading: string;
 }
 
 /** The words of the mosaic of areas, <novatrail-skill-mosaic>, and of the map of a week. */
@@ -154,6 +170,14 @@ const EN: Words = {
   band: "Mastery band: {band}",
   reviewOn: "Review on {date}",
   reviewDue: "Time to review",
+  examples: {
+    group: "Example tasks",
+    one: "Example task",
+    of: "Example task · {at} of {count}",
+    previous: "Previous example",
+    next: "Next example",
+    loading: "Loading the example",
+  },
   mosaic: {
     mastered: "{mastered} of {count} mastered",
     byCriteria: "{count} by criteria",
@@ -232,6 +256,14 @@ const RU: Words = {
   band: "Полоса освоения: {band}",
   reviewOn: "Повторить {date}",
   reviewDue: "Пора повторить",
+  examples: {
+    group: "Примеры задач",
+    one: "Пример задачи",
+    of: "Пример задачи · {at} из {count}",
+    previous: "Предыдущий пример",
+    next: "Следующий пример",
+    loading: "Пример загружается",
+  },
   mosaic: {
     mastered: "Освоено {mastered} из {count}",
     byCriteria: "{count} по критериям",

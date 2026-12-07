@@ -1,7 +1,8 @@
 // The element's styles: one constructed sheet, which the shadow root adopts. No <style> and no
 // attribute style in the tree, so that a consumer's CSP lets them through without
-// 'unsafe-inline'; the places the element computes, the margins of the columns' tiles and the
-// card's room, it sets through the CSSOM, which a CSP does not govern.
+// 'unsafe-inline'; the places the element computes, the margins of the columns' tiles, the
+// card's room and the size of a picture's skeleton, it sets through the CSSOM, which a CSP does
+// not govern.
 //
 // The look holds the standard of the packages of the interface, WCAG 2.2 AA with 2.5.5 and 2.3.3.
 // The theme is the consumer's, by three custom properties the shadow tree inherits:
@@ -12,8 +13,8 @@
 // the shadow tree. A value that is not a colour gives none: the property is then as if unset. Each
 // state, mark and holding has its own fill, frame and word colour, the package's, each word at
 // 4.5:1 on its fill at least; the icon and the word name it, so that no colour alone does (1.4.1).
-// With forced colours the system's colours stand in for all of them. Nothing moves: no transition
-// and no animation, so there is nothing for prefers-reduced-motion to stop. The size of text is
+// With forced colours the system's colours stand in for all of them. Nothing moves but the light
+// across a picture's skeleton, and that only under prefers-reduced-motion: no-preference. The size of text is
 // the consumer's, in em and rem, and a target is 44 by 44 CSS pixels at least.
 
 /** The defaults of the theme: light, as canvas's. The accent is 6.7:1 against the paper. */
@@ -494,6 +495,157 @@ ${dots}
   margin-block-start: 0.375rem;
   font-size: 0.875rem;
 }
+/* The card with the skill's examples: with the tiers as columns, its state, action and links at
+   the left and the sheet at the right; with them as bands, the sheet after the action, the links
+   under it, in the order of the tree. */
+.map.columns .card.with-examples {
+  grid-template-columns: minmax(0, 25rem) minmax(0, 1fr);
+  grid-template-rows: auto 1fr;
+  grid-template-areas: "main sheet" "links sheet";
+}
+.map.columns .with-examples .card-main {
+  grid-area: main;
+}
+.map.columns .with-examples .card-links {
+  grid-area: links;
+  padding-inline-end: 0;
+}
+.map.columns .with-examples .examples {
+  grid-area: sheet;
+  padding-inline-end: 2.5rem;
+}
+.map:not(.columns) .with-examples .card-links {
+  padding-inline-end: 0;
+}
+.map:not(.columns) .examples {
+  margin-block-start: 0.75rem;
+}
+.examples {
+  display: flex;
+  flex-direction: column;
+  gap: 0.375rem;
+  min-width: 0;
+}
+.examples-head {
+  display: flex;
+  align-items: center;
+  gap: 0.125rem;
+  min-height: 44px;
+}
+.examples-count {
+  flex: 1;
+  font-size: 0.75rem;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  text-transform: uppercase;
+  opacity: 0.72;
+}
+/* The arrows: a chevron drawn by two borders, in a round target of 44 by 44. */
+.arrow {
+  position: relative;
+  flex: none;
+  box-sizing: border-box;
+  width: 44px;
+  height: 44px;
+  margin: 0;
+  padding: 0;
+  font: inherit;
+  color: inherit;
+  background: transparent;
+  border: 0;
+  border-radius: 50%;
+  cursor: pointer;
+}
+.arrow[hidden] {
+  display: none;
+}
+.arrow::before {
+  content: "";
+  position: absolute;
+  inset-block-start: calc(50% - 0.3125rem);
+  inset-inline-start: calc(50% - 0.3125rem);
+  width: 0.625rem;
+  height: 0.625rem;
+  border-block-start: 2px solid currentColor;
+  border-inline-start: 2px solid currentColor;
+  transform: translateX(0.125rem) rotate(-45deg);
+}
+.arrow.next::before {
+  transform: translateX(-0.125rem) rotate(135deg);
+}
+.arrow:focus-visible {
+  outline: 3px solid ${accent};
+  outline-offset: 2px;
+}
+/* The squared sheet: the statement alone, its text and pictures in order. */
+.paper {
+  box-sizing: border-box;
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0.875rem;
+  min-height: 11.875rem;
+  padding: 1.25rem 1.375rem;
+  border-radius: 1rem;
+  background-color: ${paper};
+  background-image:
+    linear-gradient(rgba(0, 113, 227, 0.08) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(0, 113, 227, 0.08) 1px, transparent 1px);
+  background-size: 18px 18px;
+  background-position: -1px -1px;
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, ${ink} 12%, ${paper});
+}
+.card .paper p {
+  font-size: 1rem;
+  line-height: 1.5;
+}
+.paper .picture {
+  max-width: 100%;
+  height: auto;
+}
+/* A picture's place while it loads: a grey shape of its size, with a light sweeping across it. */
+.skeleton {
+  display: block;
+  box-sizing: border-box;
+  width: 100%;
+  max-width: 100%;
+  height: 6rem;
+  border-radius: 0.625rem;
+  background: linear-gradient(
+      90deg,
+      color-mix(in srgb, ${ink} 8%, ${paper}) 0%,
+      color-mix(in srgb, ${ink} 3%, ${paper}) 45%,
+      color-mix(in srgb, ${ink} 8%, ${paper}) 90%
+    )
+    0% 0% / 220% 100%;
+}
+.skeleton.sized {
+  width: calc(var(--width) * 1px);
+  height: auto;
+  aspect-ratio: var(--width) / var(--height);
+}
+@media (prefers-reduced-motion: no-preference) {
+  .skeleton {
+    animation: sweep 1.4s ease-in-out infinite;
+  }
+}
+@keyframes sweep {
+  from {
+    background-position: 100% 0;
+  }
+  to {
+    background-position: -100% 0;
+  }
+}
+.hidden-label {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
 .practise,
 .close {
   box-sizing: border-box;
@@ -552,6 +704,20 @@ ${dots}
   .card {
     border: 1px solid CanvasText;
   }
+  .paper {
+    background: Canvas;
+    box-shadow: none;
+    border: 1px solid CanvasText;
+  }
+  .skeleton {
+    background: Canvas;
+    border: 1px dashed GrayText;
+    animation: none;
+  }
+  .arrow {
+    background: ButtonFace;
+    color: ButtonText;
+  }
   .tile,
   .chip,
   .practise {
@@ -579,7 +745,8 @@ ${dots}
   .tile:focus-visible,
   .chip:focus-visible,
   .practise:focus-visible,
-  .close:focus-visible {
+  .close:focus-visible,
+  .arrow:focus-visible {
     outline-color: Highlight;
   }
   .lines path {

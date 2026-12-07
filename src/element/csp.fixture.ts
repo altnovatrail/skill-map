@@ -1,6 +1,7 @@
 // Runs inside a frame whose Content-Security-Policy allows styles and scripts from its own origin
 // alone, as a strict consumer's would: it draws the map of example/fair-shares, expands a skill
-// so that its lines are drawn, and tells the test what the policy refused, on window.cspResult.
+// so that its lines are drawn, gives it examples whose picture is still loading, so that a
+// skeleton takes its size through the CSSOM, and tells the test what the policy refused, on window.cspResult.
 
 // The imports are static: Vitest rewrites a dynamic import() into a call of its runner, which this
 // frame does not have. The element draws nothing until the map is assigned below, after the
@@ -14,6 +15,7 @@ interface Result {
   readonly sheets: number;
   readonly inline: number;
   readonly lines: number;
+  readonly skeleton: number;
 }
 
 const violations: string[] = [];
@@ -40,6 +42,19 @@ const quarters = [...root.querySelectorAll("button")].find((node) =>
   node.textContent?.startsWith("Quarters"),
 );
 quarters?.click();
+map.examples = {
+  skill: `${MODULE}/skill/quarters`,
+  state: "loading",
+  tasks: [
+    {
+      lang: "en",
+      statement: [
+        { text: "Cut a square into four equal parts." },
+        { picture: null, alt: "A square", width: 120, height: 60 },
+      ],
+    },
+  ],
+};
 await new Promise((resolve) => setTimeout(resolve));
 await new Promise((resolve) => setTimeout(resolve));
 const list = root.querySelector("ul") as HTMLUListElement;
@@ -50,5 +65,6 @@ const result: Result = {
   // The places the element computes are set through the CSSOM, which the policy does not govern.
   inline: root.querySelectorAll("style").length,
   lines: root.querySelectorAll(".lines path").length,
+  skeleton: Math.round(root.querySelector(".skeleton")?.getBoundingClientRect().width ?? 0),
 };
 (window as unknown as { cspResult: Result }).cspResult = result;

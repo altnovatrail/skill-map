@@ -6,7 +6,10 @@ import type {
   NovatrailSkillMap,
   SkillChoose,
   SkillChooseEvent,
+  SkillExamples,
   SkillMapView,
+  SkillOpen,
+  SkillOpenEvent,
 } from "@altnovatrail/skill-map";
 import { type SkillStatus, skillStates } from "@altnovatrail/skill-map/states";
 import type { Manifest, SkillGraph } from "@altnovatrail/spec/formatv0/open";
@@ -35,6 +38,35 @@ document.addEventListener("skillchoose", (event) => {
   const detail: SkillChoose = event.detail;
   console.log(detail.skill);
 });
+
+// A card opened tells its skill, and the consumer gives that skill's examples.
+map.addEventListener("skillopen", (event) => {
+  const opened: SkillOpenEvent = event;
+  const examples: SkillExamples = {
+    skill: opened.detail.skill,
+    state: "loading",
+    tasks: [
+      {
+        lang: "en",
+        statement: [
+          { text: "Share seven sweets." },
+          { picture: null, alt: "Seven sweets", width: 288, height: 90 },
+        ],
+      },
+    ],
+  };
+  map.examples = examples;
+  map.examples = { ...examples, state: "ready", tasks: [] };
+});
+document.addEventListener("skillopen", (event) => {
+  const detail: SkillOpen = event.detail;
+  console.log(detail.skill);
+});
+map.examples = null;
+// @ts-expect-error The state is loading or ready.
+map.examples = { skill: "", state: "done", tasks: [] };
+// @ts-expect-error A picture's part names what it shows.
+map.examples = { skill: "", state: "ready", tasks: [{ lang: "en", statement: [{ picture: "" }] }] };
 
 // @ts-expect-error The state is the contract's answer, not any object.
 map.skillMap = { skills: [] };
