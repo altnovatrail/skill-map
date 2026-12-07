@@ -4,9 +4,9 @@
 
 /** The format file the titles come from, and its digest. */
 export const SOURCE = {
-  release: "spec v0.28.0",
+  release: "spec v0.30.1",
   file: "format-0.6.tar.gz",
-  sha256: "5da1e84a439634b7b89aaa0cc003c043ebace21cf555920b36cfc651fada2317",
+  sha256: "135047e81cee674cd4f32ca3adca456388725819fa079f94fd900c103c902d1e",
 } as const;
 
 /** The English title of each anchor skill of the shared taxonomy, by ID. */
