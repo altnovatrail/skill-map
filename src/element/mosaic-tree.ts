@@ -111,15 +111,9 @@ export class MosaicTree {
         nodes.gain.hidden = true;
         nodes.gain.textContent = "";
       }
-      const parts = [
-        words.mosaic.mastered
-          .replace("{mastered}", number.format(area.mastered))
-          .replace("{count}", number.format(area.graded)),
-      ];
-      if (area.byCriteria > 0) {
-        parts.push(words.mosaic.byCriteria.replace("{count}", number.format(area.byCriteria)));
-      }
-      nodes.count.textContent = parts.join(words.mosaic.between);
+      nodes.count.textContent = words.mosaic.mastered
+        .replace("{mastered}", number.format(area.mastered))
+        .replace("{count}", number.format(area.graded));
       this.#bar(nodes.bar, area.bar, area.cells.length);
 
       let before: Element | null = null;
@@ -274,10 +268,7 @@ export class MosaicTree {
     const title = document.createElement("span");
     title.textContent = own?.title ?? cell.id;
     if (own !== undefined && own.lang !== "" && own.lang !== words.lang) title.lang = own.lang;
-    const state =
-      cell.shown === "rubric" || cell.shown === "none"
-        ? words.marks[cell.shown]
-        : words.states[cell.shown];
+    const state = cell.shown === "none" ? words.marks[cell.shown] : words.states[cell.shown];
     const parts: (string | Node)[] = [title, words.separator, state];
     if (cell.anchor) parts.push(words.separator, words.mosaic.anchor);
     const target = onRing && data.selected !== null ? data.titles.get(data.selected) : undefined;

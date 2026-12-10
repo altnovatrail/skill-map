@@ -97,7 +97,6 @@ const LEGEND: readonly Shown[] = [
   "ready",
   "locked",
   "no-tasks",
-  "rubric",
   "none",
 ];
 
@@ -522,7 +521,7 @@ export class MapTree {
     });
     const formats = formatsOf(words);
     const count = band.skills.length;
-    const stated = shown.some((value) => value !== null && value !== "rubric" && value !== "none");
+    const stated = shown.some((value) => value !== null && value !== "none");
     const text = stated
       ? fill(words.tierProgress, {
           mastered: formats.number.format(shown.filter((value) => value === "mastered").length),
@@ -631,7 +630,7 @@ export class MapTree {
       parts.push(...this.#chips(words.buildsOn, links.buildsOn, data));
       parts.push(...this.#chips(words.opens, links.opens, data));
       parts.push(...this.#teaches(links.teaches, states, data));
-      // GetSkillMap gives state only to a skill of verdict: one of rubric or none has no numbers.
+      // GetSkillMap gives state only to a skill of verdict: one of none has no numbers.
       if (data.view === "adult" && data.skillMap !== null && skill?.assessability === "verdict") {
         parts.push(...this.#numbers(skill.record, data));
       }

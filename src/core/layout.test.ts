@@ -113,7 +113,7 @@ test("a sequential module has a skill in each band, by the same rule", () => {
     skills: {
       c: { title: "C", assessability: "verdict", prerequisites: ["b"] },
       a: { title: "A", assessability: "verdict" },
-      b: { title: "B", assessability: "rubric", prerequisites: ["a"] },
+      b: { title: "B", assessability: "none", prerequisites: ["a"] },
     },
   };
   expect(rows(layout(graph, { a: 1, b: 2, c: 3 }).bands)).toEqual([

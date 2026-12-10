@@ -3,6 +3,7 @@ import { expect, test } from "vitest";
 import { RELEASE } from "../demo/release.ts";
 import {
   indexEntries,
+  LEFT,
   MODULES,
   openPackage,
   render,
@@ -40,16 +41,20 @@ const INDEX = bytes(
         },
         "2.0.0": { module_format_version: OTHER, package_digest: "sha256:later" },
       },
+      "novatrail/english-essays": {
+        "0.4.0": { module_format_version: FORMAT, package_digest: "sha256:l", release: "v0.1.0" },
+      },
       "b/none": { "1.0.0": { module_format_version: OTHER, package_digest: "sha256:b" } },
     },
   }),
 );
 
-test("the index is the pinned one, and gives each module its latest version that is readable, not withdrawn and held by a release", () => {
+test("the index is the pinned one, and gives each module its latest version that is readable, not withdrawn and held by a release, but for the modules that left", () => {
   expect(indexEntries(INDEX, sha256Of(INDEX))).toEqual([
     { id: "a/first", version: "0.10.0", digest: "sha256:new", release: "v0.2.0" },
     { id: "z/last", version: "0.1.0", digest: "sha256:z", release: "v0.1.0" },
   ]);
+  expect(LEFT).toContain("novatrail/english-essays");
   expect(() => indexEntries(INDEX, "0".repeat(64))).toThrow(
     `module-index.json is sha256 ${sha256Of(INDEX)}, not ${"0".repeat(64)}`,
   );

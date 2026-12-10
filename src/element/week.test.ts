@@ -48,7 +48,7 @@ describe("what the map of a week draws", () => {
       "ready",
       "locked",
     ]);
-    expect(cells("Language and speech")).toEqual(["rubric"]);
+    expect(cells("Language and speech")).toEqual(["none"]);
     expect(cells("Creativity")).toEqual(["none"]);
     // The week before, by its own end: count-objects mastered then, its review due only since.
     mountedWeek().week = LAST_WEEK;

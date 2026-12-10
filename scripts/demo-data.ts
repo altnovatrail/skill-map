@@ -32,6 +32,11 @@ export const MODULES = {
   tag: "v0.2.23",
   file: "module-index.json",
 } as const;
+/**
+ * The modules the pinned index still holds that the platform no longer reads: their graphs hold
+ * skills of a kind the map has no word for.
+ */
+export const LEFT: readonly string[] = ["novatrail/english-essays"];
 /** Where `just demo-pin` downloads the index and its bundle, and removes them after. */
 export const PIN_FOLDER = "node_modules/.demo-pin";
 /** Where the pinned digest is written. */
@@ -87,9 +92,9 @@ function newer(a: string, b: string): number {
 }
 
 /**
- * The modules of the index, each at its latest version of the format the demo reads that is not
- * withdrawn and names its package and its release, by ID. The index must be the one pinned: its
- * bytes are held to the sha256.
+ * The modules of the index but those of LEFT, each at its latest version of the format the demo
+ * reads that is not withdrawn and names its package and its release, by ID. The index must be the
+ * one pinned: its bytes are held to the sha256.
  */
 export function indexEntries(bytes: Uint8Array, pinned: string): Entry[] {
   const sha256 = sha256Of(bytes);
@@ -98,6 +103,7 @@ export function indexEntries(bytes: Uint8Array, pinned: string): Entry[] {
     modules?: Record<string, Record<string, Record<string, unknown>>>;
   };
   return Object.entries(index.modules ?? {})
+    .filter(([id]) => !LEFT.includes(id))
     .flatMap(([id, versions]) => {
       const readable = Object.entries(versions)
         .flatMap(([version, entry]) =>

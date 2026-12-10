@@ -10,7 +10,7 @@ test("example/fair-shares: each skill's state or mark, as in docs/architecture.m
     ["draw-shares", "not-assessed"],
     ["halves", "in-progress"],
     ["equal-groups", "time-to-review"],
-    ["explain-sharing", "feedback-by-criteria"],
+    ["explain-sharing", "not-assessed"],
     ["share-with-remainder", "ready-to-start"],
     ["quarters", "locked"],
   ]);
@@ -29,7 +29,7 @@ test("null past the types gives the marks alone: no skill of verdict, and no und
   const statuses = skillStates(GRAPH, null as unknown as GetSkillMapResponse, NOW);
   expect([...statuses]).toEqual([
     ["draw-shares", "not-assessed"],
-    ["explain-sharing", "feedback-by-criteria"],
+    ["explain-sharing", "not-assessed"],
   ]);
 });
 

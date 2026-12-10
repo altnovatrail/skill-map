@@ -28,8 +28,8 @@ export interface Words {
   /** Between the parts of a tile's accessible name: "Quarters, Locked". */
   readonly separator: string;
   readonly states: Readonly<Record<MapState, string>>;
-  /** The marks of a skill of rubric or none. */
-  readonly marks: Readonly<Record<"rubric" | "none", string>>;
+  /** The mark of a skill of none. */
+  readonly marks: Readonly<Record<"none", string>>;
   readonly holdings: Readonly<Record<Holding, string>>;
   readonly reasons: Readonly<Record<Reason, string>>;
   /** The name of the legend: each value a tile shows, with how many show it. */
@@ -91,9 +91,7 @@ export interface ExampleWords {
 export interface MosaicWords {
   /** How many of an area's skills with a verdict are mastered, with {mastered} and {count}. */
   readonly mastered: string;
-  /** How many of its skills have feedback by criteria, in {count}. */
-  readonly byCriteria: string;
-  /** Between the parts of an area's count. */
+  /** Between a chip's skill and the module it comes from. */
   readonly between: string;
   /** The skills an area gained over the month, in {count}. */
   readonly gain: string;
@@ -144,7 +142,7 @@ const EN: Words = {
     locked: "Locked",
     "no-tasks": "Needs the tutor",
   },
-  marks: { rubric: "Feedback by criteria", none: "Not assessed" },
+  marks: { none: "Not assessed" },
   holdings: { held: "Held", "not-held": "Not held", unknown: "Unknown" },
   reasons: {
     "not-mastered": "a skill that teaches it is not mastered yet",
@@ -180,7 +178,6 @@ const EN: Words = {
   },
   mosaic: {
     mastered: "{mastered} of {count} mastered",
-    byCriteria: "{count} by criteria",
     between: " · ",
     gain: "+{count} this month",
     goalArea: "The goal",
@@ -199,7 +196,6 @@ const EN: Words = {
         practise: "Practise",
         more: "Practise more",
         review: "Review",
-        write: "Write",
         locked: "Locked for now",
       },
     },
@@ -220,7 +216,7 @@ const RU: Words = {
     locked: "Ещё закрыт",
     "no-tasks": "Нужен наставник",
   },
-  marks: { rubric: "Отзыв по критериям", none: "Без оценки" },
+  marks: { none: "Без оценки" },
   holdings: { held: "Владеет", "not-held": "Не владеет", unknown: "Неизвестно" },
   reasons: {
     "not-mastered": "не освоен навык, который ему учит",
@@ -266,7 +262,6 @@ const RU: Words = {
   },
   mosaic: {
     mastered: "Освоено {mastered} из {count}",
-    byCriteria: "{count} по критериям",
     between: " · ",
     gain: "+{count} за месяц",
     goalArea: "Цель",
@@ -291,7 +286,6 @@ const RU: Words = {
         practise: "Заниматься",
         more: "Ещё позаниматься",
         review: "Повторить",
-        write: "Написать",
         locked: "Пока закрыт",
       },
     },

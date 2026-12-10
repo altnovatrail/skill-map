@@ -7,9 +7,9 @@ import { byDepth, type Mosaic, type MosaicCell, pathTo } from "./mosaic.js";
 
 /**
  * The button to practise, by the skill's state: "Practise", "Practise more" once mastered,
- * "Review" when due, "Write" by criteria, and "Locked for now", a button that does nothing.
+ * "Review" when due, and "Locked for now", a button that does nothing.
  */
-export type Practice = "practise" | "more" | "review" | "write" | "locked";
+export type Practice = "practise" | "more" | "review" | "locked";
 
 /** An anchor skill the window names, with the cells of the map that teach it. */
 export interface WindowAnchor {
@@ -52,8 +52,6 @@ export function practiceOf(cell: MosaicCell): Practice | null {
   switch (cell.shown) {
     case "review":
       return "review";
-    case "rubric":
-      return "write";
     case "locked":
       return "locked";
     case "mastered":

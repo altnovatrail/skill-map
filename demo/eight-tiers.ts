@@ -23,7 +23,7 @@ export function tiersOf(graph: SkillGraph): Readonly<Record<string, number>> {
 const skill = (
   title: string,
   prerequisites: string[] = [],
-  assessability: "verdict" | "rubric" | "none" = "verdict",
+  assessability: "verdict" | "none" = "verdict",
 ): SkillGraph["skills"][string] => ({
   title,
   assessability,
@@ -32,8 +32,7 @@ const skill = (
 
 /**
  * Eight tiers, two of them named: a chain from counting to proportion, branching and joining, a
- * link across tiers, an anchor skill, a skill of rubric and one without assessment, and a long title
- * that wraps.
+ * link across tiers, an anchor skill, a skill without assessment, and a long title that wraps.
  */
 export const EIGHT_TIERS: SkillGraph = {
   tiers: ["Start", "Basics"],
@@ -44,7 +43,7 @@ export const EIGHT_TIERS: SkillGraph = {
     add: skill("Add", ["count"]),
     order: skill("Order numbers", ["compare"]),
     subtract: skill("Subtract", ["add"]),
-    explain: skill("Explain your steps", ["add", "order"], "rubric"),
+    explain: skill("Explain your steps", ["add", "order"]),
     multiply: skill("Multiply", ["subtract", "core.multiplication-table"]),
     divide: skill("Divide", ["multiply", "subtract"]),
     fractions: skill("Comparing and ordering fractions with different denominators", [

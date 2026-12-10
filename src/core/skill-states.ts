@@ -9,8 +9,8 @@ import { mapStates, type Shown, shownOf } from "./states.js";
 
 /**
  * What the map shows of a skill of the module, named as spec's values of a skill's status: one of
- * the six states of a skill whose assessability is `verdict`, or the mark of one of `rubric`,
- * "feedback-by-criteria", or of `none`, "not-assessed".
+ * the six states of a skill whose assessability is `verdict`, or the mark of one of `none`,
+ * "not-assessed".
  */
 export type SkillStatus =
   | "time-to-review"
@@ -19,7 +19,6 @@ export type SkillStatus =
   | "ready-to-start"
   | "locked"
   | "no-tasks"
-  | "feedback-by-criteria"
   | "not-assessed";
 
 /** The value of each state of the map, and of each mark by its assessability. */
@@ -30,7 +29,6 @@ const STATUSES: Readonly<Record<Shown, SkillStatus>> = {
   ready: "ready-to-start",
   locked: "locked",
   "no-tasks": "no-tasks",
-  rubric: "feedback-by-criteria",
   none: "not-assessed",
 };
 

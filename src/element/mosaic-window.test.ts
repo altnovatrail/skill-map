@@ -212,7 +212,6 @@ describe("the window's actions", () => {
     for (const [name, words] of [
       ["Halves", "Practise"],
       ["Equal groups", "Review"],
-      ["Explain how you shared", "Write"],
       ["Count objects", "Practise more"],
     ] as const) {
       mountedMosaic().selected = null;
@@ -222,12 +221,7 @@ describe("the window's actions", () => {
       await settled();
       expect(dialog().open).toBe(true);
     }
-    expect(chosen).toEqual([
-      fair("halves"),
-      fair("equal-groups"),
-      fair("explain-sharing"),
-      fair("count-objects"),
-    ]);
+    expect(chosen).toEqual([fair("halves"), fair("equal-groups"), fair("count-objects")]);
   });
 
   test("the window has no goal's star, whatever the attributes say, and the mosaic sends no skillgoal", async () => {

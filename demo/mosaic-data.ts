@@ -11,11 +11,7 @@ import { stateOf } from "./states.js";
 export type PageGraph = MosaicModule;
 
 /** The modules of the first slice, which the page's mosaic gathers. */
-export const FIRST_SLICE = [
-  "novatrail/english-essays",
-  "novatrail/olympiad-math",
-  "novatrail/olympiad-tasks-1",
-] as const;
+export const FIRST_SLICE = ["novatrail/olympiad-math", "novatrail/olympiad-tasks-1"] as const;
 
 /** The states the page's mosaic offers, the module map's presets with a state. */
 export type MosaicPreset = "new" | "on-the-way" | "mastered";
