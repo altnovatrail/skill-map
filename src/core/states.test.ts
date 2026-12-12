@@ -37,14 +37,14 @@ describe("example/fair-shares, as in docs/architecture.md", () => {
       { id: "explain-sharing", state: null, open: true, waitsFor: [] },
       // equal-groups is mastered, though due for review, and the anchor skill holds nothing back.
       { id: "share-with-remainder", state: "ready", open: true, waitsFor: [] },
-      // halves is not mastered; explain-sharing, of rubric, holds nothing back.
+      // halves is not mastered; explain-sharing, not assessed, holds nothing back.
       { id: "quarters", state: "locked", open: false, waitsFor: ["halves"] },
     ]);
   });
 
-  test("the skills of rubric and none keep their assessability for their marks", () => {
+  test("the skills of none keep their assessability for their marks", () => {
     expect(states.skills.get("draw-shares")?.assessability).toBe("none");
-    expect(states.skills.get("explain-sharing")?.assessability).toBe("rubric");
+    expect(states.skills.get("explain-sharing")?.assessability).toBe("none");
   });
 
   test("each anchor skill the graph names has its holding and reason, as first named", () => {
@@ -75,8 +75,8 @@ describe("a map without state", () => {
     );
   });
 
-  test("keeps the assessability that gives the marks of rubric and none: they come from the graph", () => {
-    expect(states.skills.get("explain-sharing")?.assessability).toBe("rubric");
+  test("keeps the assessability that gives the mark of none: it comes from the graph", () => {
+    expect(states.skills.get("explain-sharing")?.assessability).toBe("none");
   });
 
   test("has the anchor skills, with no holding, and the one prerequisite still before tier 1", () => {

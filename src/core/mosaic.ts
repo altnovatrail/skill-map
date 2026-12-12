@@ -46,7 +46,7 @@ export interface MosaicCell {
   readonly tier: number;
   /** The code of its area. */
   readonly area: string;
-  /** Its state, or the mark of a skill of `rubric` or `none`. */
+  /** Its state, or the mark of a skill of `none`. */
   readonly shown: Shown;
   /** Whether the learner may take it: as the module map's choice. */
   readonly open: boolean;
@@ -68,8 +68,6 @@ export interface Counts {
   readonly mastered: number;
   /** Cells of skills with a verdict, which can be mastered. */
   readonly graded: number;
-  /** Cells of skills with feedback by criteria. */
-  readonly byCriteria: number;
   /** Cells of skills not assessed. */
   readonly notAssessed: number;
   /** Cells due for review. */
@@ -135,8 +133,7 @@ function countsOf(cells: readonly MosaicCell[], before: ReadonlySet<string> | nu
   const mastered = cells.filter(masteredCell).length;
   return {
     mastered,
-    graded: cells.filter((cell) => cell.shown !== "rubric" && cell.shown !== "none").length,
-    byCriteria: cells.filter((cell) => cell.shown === "rubric").length,
+    graded: cells.filter((cell) => cell.shown !== "none").length,
     notAssessed: cells.filter((cell) => cell.shown === "none").length,
     due: cells.filter((cell) => cell.shown === "review").length,
     gain: before === null ? null : mastered - cells.filter((cell) => before.has(cell.skill)).length,
@@ -237,9 +234,8 @@ function cellsOf(states: ModuleSkills, module: MosaicModule, now: Date): MosaicC
 /**
  * The path to a skill: its prerequisites not mastered, however far, and the skill itself unless
  * it is mastered, by tier, module and ID. The walk stops at a prerequisite mastered, at one with no
- * tasks for the learner, which opens the skills after it as one mastered does, and at one with
- * feedback by criteria or not assessed, which holds none of them back. A skill that is no cell has
- * no path.
+ * tasks for the learner, which opens the skills after it as one mastered does, and at one not
+ * assessed, which holds none of them back. A skill that is no cell has no path.
  */
 export function pathTo(mosaic: Pick<Mosaic, "cells">, skill: string): readonly string[] {
   const target = mosaic.cells.get(skill);
@@ -250,7 +246,7 @@ export function pathTo(mosaic: Pick<Mosaic, "cells">, skill: string): readonly s
     if (seen.has(cell.skill)) return;
     seen.add(cell.skill);
     if (masteredCell(cell)) return;
-    if (cell !== target && (cell.noTasks || cell.shown === "rubric" || cell.shown === "none")) {
+    if (cell !== target && (cell.noTasks || cell.shown === "none")) {
       return;
     }
     for (const prerequisite of cell.prerequisites) {

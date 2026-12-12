@@ -38,7 +38,6 @@ const LOOK: Readonly<Record<string, readonly [string, string, string]>> = {
   ready: ["#b9d7ff", "#0a4fa8", "none"],
   locked: ["#e5e5ea", "#636366", "none"],
   "no-tasks": ["#e5e5ea", "#636366", "1.5px solid #aeaeb2"],
-  rubric: ["#f7f0fc", "#7a2ea8", "1.5px solid #7a2ea8"],
   none: ["transparent", "#636366", "1px solid #8e8e93"],
 };
 

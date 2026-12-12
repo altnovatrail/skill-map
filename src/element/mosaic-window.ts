@@ -455,9 +455,7 @@ export class MosaicWindow {
 
 /** The word of a cell's state or mark. */
 function stateWord(cell: MosaicCell, words: Words): string {
-  return cell.shown === "rubric" || cell.shown === "none"
-    ? words.marks[cell.shown]
-    : words.states[cell.shown];
+  return cell.shown === "none" ? words.marks[cell.shown] : words.states[cell.shown];
 }
 
 /** A phrase with its named places filled with text or nodes, in the order the phrase gives. */

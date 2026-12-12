@@ -26,7 +26,7 @@ export const MODULE = "src/element/icons.ts";
 export const NOTICE = "NOTICE";
 
 /** A value the map shows by an icon: a state, a mark or an anchor skill's holding. */
-export type Value = MapState | "rubric" | "none" | Holding;
+export type Value = MapState | "none" | Holding;
 
 /**
  * The base of each value's icon, as the author chose them. Each is drawn in outline,
@@ -42,7 +42,6 @@ export const TABLE = {
   ready: "lock-open-right",
   locked: "lock",
   "no-tasks": "hourglass-empty",
-  rubric: "rate-review",
   none: "remove-done",
   held: "verified",
   "not-held": "radio-button-unchecked",

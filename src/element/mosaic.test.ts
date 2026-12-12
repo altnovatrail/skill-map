@@ -42,7 +42,7 @@ describe("what the mosaic draws", () => {
           "Правда и ложь, Locked",
         ],
       ],
-      ["Language and speech", ["Explain how you shared, Feedback by criteria, an anchor skill"]],
+      ["Language and speech", ["Explain how you shared, Not assessed, an anchor skill"]],
       ["Creativity", ["Draw shares, Not assessed"]],
     ]);
     const heads = [...root().querySelectorAll(".head")].map((head) => [
@@ -55,7 +55,7 @@ describe("what the mosaic draws", () => {
     expect(heads).toEqual([
       ["Lo", "+2 this month", "2 of 3 mastered"],
       ["N", "+1 this month", "2 of 6 mastered"],
-      ["La", null, "0 of 0 mastered · 1 by criteria"],
+      ["La", null, "0 of 0 mastered"],
       ["C", null, "0 of 0 mastered"],
     ]);
     for (const initial of root().querySelectorAll(".ini")) {
@@ -311,7 +311,6 @@ describe("the look", () => {
     expect(look("Halves")).toEqual(["rgb(10, 132, 255)", "rgb(255, 255, 255)"]);
     expect(look("Share with a remainder")).toEqual(["rgb(185, 215, 255)", "rgb(10, 79, 168)"]);
     expect(look("Quarters")).toEqual(["rgb(229, 229, 234)", "rgb(99, 99, 102)"]);
-    expect(look("Explain how you shared")).toEqual(["rgb(247, 240, 252)", "rgb(122, 46, 168)"]);
     expect(cell("Draw shares").querySelector("svg")).toBeNull();
   });
 

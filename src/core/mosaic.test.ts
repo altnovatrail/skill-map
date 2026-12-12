@@ -46,7 +46,7 @@ test("a cell has the module map's state or mark and its anchor, and nothing of a
     [fair("draw-shares"), "none", false],
     [fair("halves"), "practising", true],
     [fair("equal-groups"), "review", false],
-    [fair("explain-sharing"), "rubric", true],
+    [fair("explain-sharing"), "none", true],
     [fair("share-with-remainder"), "ready", false],
     [fair("quarters"), "locked", false],
     [odd("odd"), "mastered", false],
@@ -66,20 +66,18 @@ test("the counts of each area and of the map: mastered of those with a verdict, 
   expect(logic).toMatchObject({
     mastered: 2,
     graded: 3,
-    byCriteria: 0,
     notAssessed: 0,
     due: 1,
     gain: 2,
     bar: { mastered: 1, review: 1, practising: 1, ready: 0 },
   });
   expect(drawn.areas[1]).toMatchObject({ mastered: 2, graded: 6, due: 1, gain: 1 });
-  expect(drawn.areas[2]).toMatchObject({ mastered: 0, graded: 0, byCriteria: 1, gain: 0 });
+  expect(drawn.areas[2]).toMatchObject({ mastered: 0, graded: 0, notAssessed: 1, gain: 0 });
   expect(drawn.areas[3]).toMatchObject({ graded: 0, notAssessed: 1 });
   expect(drawn).toMatchObject({
     mastered: 4,
     graded: 9,
-    byCriteria: 1,
-    notAssessed: 1,
+    notAssessed: 2,
     due: 2,
     gain: 3,
   });
@@ -93,7 +91,7 @@ test("without the window's start there is no gain, neither of the map nor of an 
 
 test("the path: prerequisites not mastered, however far, then the skill, by tier, module and ID", () => {
   const drawn = mosaic(MODULES, MAP, NOW);
-  // explain-sharing, by criteria, holds quarters back no more than count-objects, mastered.
+  // explain-sharing, not assessed, holds quarters back no more than count-objects, mastered.
   expect(pathTo(drawn, fair("quarters"))).toEqual([fair("halves"), fair("quarters")]);
   expect(pathTo(drawn, odd("liars"))).toEqual([odd("if-then"), odd("liars")]);
   expect(pathTo(drawn, fair("count-objects"))).toEqual([]);
@@ -162,12 +160,11 @@ test("an empty map has no area and no count", () => {
 
 test("./mosaic-counts gives the mosaic's counts and its areas', without the cells and a goal", () => {
   const counts = mosaicCounts(MODULES, MAP, NOW);
-  expect(counts).toMatchObject({ mastered: 4, graded: 9, byCriteria: 1, due: 2, gain: 3 });
+  expect(counts).toMatchObject({ mastered: 4, graded: 9, notAssessed: 2, due: 2, gain: 3 });
   expect(counts.areas[0]).toEqual({
     code: "logic",
     mastered: 2,
     graded: 3,
-    byCriteria: 0,
     notAssessed: 0,
     due: 1,
     gain: 2,

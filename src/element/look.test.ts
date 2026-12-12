@@ -81,7 +81,6 @@ test("each state, mark and holding has its own icon beside its word, hidden from
     ["Count objects, Mastered", "mastered"],
     ["Draw shares, Not assessed", "none"],
     ["Equal groups, Time to review", "review"],
-    ["Explain how you shared, Feedback by criteria", "rubric"],
     ["Halves, In progress", "practising"],
     ["Share with a remainder, Ready to start", "ready"],
     ["Quarters, Locked", "locked"],
@@ -139,7 +138,7 @@ test("a chosen skill's chain is lit and every other tile dimmed, opaque, its wor
   await userEvent.click(tile("Quarters, Locked"));
   const lit = [
     "Count objects, Mastered",
-    "Explain how you shared, Feedback by criteria",
+    "Explain how you shared, Not assessed",
     "Halves, In progress",
   ];
   const dim = [
@@ -169,7 +168,6 @@ test("each state has its own fill, and its word 4.5:1 on it at least", async () 
     ["Halves, In progress", [232, 241, 254], [0, 88, 184]],
     ["Share with a remainder, Ready to start", [243, 248, 255], [0, 88, 184]],
     ["Quarters, Locked", [245, 245, 247], [110, 110, 115]],
-    ["Explain how you shared, Feedback by criteria", [247, 240, 252], [122, 46, 168]],
     ["Draw shares, Not assessed", [245, 245, 247], [110, 110, 115]],
   ];
   for (const [name, fill, word] of looks) {

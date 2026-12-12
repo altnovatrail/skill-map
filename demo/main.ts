@@ -133,7 +133,7 @@ function drawMosaic(): void {
     },
     new Date(),
   );
-  const source = CHOICES.find((choice) => choice.name === FIRST_SLICE[1])?.source ?? "";
+  const source = CHOICES.find((choice) => choice.name === FIRST_SLICE[0])?.source ?? "";
   element("mosaic-source").textContent = `${FIRST_SLICE.join(", ")} — ${source}`;
   mosaic.modules = data.modules;
   mosaic.cognitiveMap = data.cognitiveMap;

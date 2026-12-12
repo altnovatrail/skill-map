@@ -36,7 +36,7 @@ export const GRAPH: SkillGraph = {
     },
     "explain-sharing": {
       title: "Explain how you shared",
-      assessability: "rubric",
+      assessability: "none",
       prerequisites: ["count-objects"],
       teaches: ["core.division-with-remainder"],
     },
@@ -117,6 +117,8 @@ export function skillMap(
     skills: [...skills],
     anchorSkills: [...anchorSkills],
     levelBand: "",
+    poolTasks: 0,
+    solvedTasks: 0,
   };
 }
 

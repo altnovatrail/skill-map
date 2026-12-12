@@ -27,14 +27,14 @@ export interface SkillOnMap {
   /** Its assessability, from the graph. */
   readonly assessability: Assessability;
   /**
-   * The state on the map of a skill of `verdict`, and null for one of `rubric` or `none`, which
-   * has a mark instead, and for every skill on a map without state.
+   * The state on the map of a skill of `verdict`, and null for one of `none`, which has a mark
+   * instead, and for every skill on a map without state.
    */
   readonly state: MapState | null;
   /**
    * Whether the learner may choose the skill on the learner's view: there is state, the skill is
-   * not locked, and the deployment can give the learner a task of it. A skill of `rubric` or
-   * `none` is open whenever there is state.
+   * not locked, and the deployment can give the learner a task of it. A skill of `none` is open
+   * whenever there is state.
    */
   readonly open: boolean;
   /**
@@ -56,11 +56,11 @@ export interface SkillOnMap {
 }
 
 /** What the map shows of a skill of the module: its state, or the mark of its assessability. */
-export type Shown = MapState | "rubric" | "none";
+export type Shown = MapState | "none";
 
 /**
- * A skill of the module's state or mark: the mark of one of `rubric` or `none` comes from the
- * graph, and a skill of `verdict` has null on a map without state. The element and ./states
+ * A skill of the module's state or mark: the mark of one of `none` comes from the graph, and a
+ * skill of `verdict` has null on a map without state. The element and ./states
  * both show a skill by it.
  */
 export function shownOf(skill: Pick<SkillOnMap, "assessability" | "state">): Shown | null {
@@ -170,7 +170,7 @@ export function mapStates(graph: SkillGraph, skillMap: StatesIn | null, now: Dat
     } else if (assessability !== "verdict") {
       skills.set(id, { id, assessability, state: null, open: true, noTasks: false, waitsFor: [] });
     } else {
-      // A prerequisite of rubric or none and an anchor skill do not hold the skill back: the map
+      // A prerequisite of none and an anchor skill do not hold the skill back: the map
       // cannot see them mastered, and the engine keeps the author's order.
       const waitsFor = (skill.prerequisites ?? []).filter(
         (prerequisite) =>

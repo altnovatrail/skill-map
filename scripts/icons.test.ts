@@ -72,7 +72,7 @@ test("no two values share an icon, and none takes an icon of another package's v
 test("the states and marks have the icons spec's table of icons gives them", () => {
   // The rows of skill-map and app in that table: the module card of app shows the same icons as
   // the map.
-  const { review, mastered, practising, ready, locked, rubric, none } = TABLE;
+  const { review, mastered, practising, ready, locked, none } = TABLE;
   expect({
     review,
     mastered,
@@ -80,7 +80,6 @@ test("the states and marks have the icons spec's table of icons gives them", () 
     ready,
     locked,
     "no-tasks": TABLE["no-tasks"],
-    rubric,
     none,
   }).toEqual({
     review: "update",
@@ -89,7 +88,6 @@ test("the states and marks have the icons spec's table of icons gives them", () 
     ready: "lock-open-right",
     locked: "lock",
     "no-tasks": "hourglass-empty",
-    rubric: "rate-review",
     none: "remove-done",
   });
 });

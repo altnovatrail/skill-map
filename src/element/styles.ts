@@ -38,7 +38,6 @@ const LOOK: Readonly<Record<string, readonly [string, string, string]>> = {
   ready: ["#f3f8ff", "#d6e7ff", "#0058b8"],
   locked: ["#f5f5f7", "#e5e5ea", "#6e6e73"],
   "no-tasks": ["#f5f5f7", "#e5e5ea", "#6e6e73"],
-  rubric: ["#f7f0fc", "#e3ccf2", "#7a2ea8"],
   none: ["#f5f5f7", "#e5e5ea", "#6e6e73"],
   held: ["#ffffff", "#b7e4c3", "#1e7a35"],
   "not-held": ["#ffffff", "#ffd8a8", "#b25000"],
@@ -53,7 +52,6 @@ const DOT: Readonly<Record<string, string>> = {
   ready: "border: 1.5px dashed #0071e3;",
   locked: "background: #e5e5ea;",
   "no-tasks": "background: #e5e5ea; box-shadow: inset 0 0 0 1.5px #aeaeb2;",
-  rubric: "background: #d9b3f0;",
   none: "border: 1px solid #8e8e93;",
 };
 

@@ -119,7 +119,7 @@ test("with the tiers as bands, only the chosen skill's chain has lines, each dow
   const drawn = lines("over");
   expect(links(drawn)).toEqual(CHAIN);
   expect(lines("under")).toEqual([]);
-  from(drawn[2], button("Explain how you shared, Feedback by criteria"), "bottom");
+  from(drawn[2], button("Explain how you shared, Not assessed"), "bottom");
   into(drawn[3], button("Quarters, Locked"), "top");
   await userEvent.click(page.getByRole("button", { name: "Close" }));
   expect(lines("over")).toEqual([]);
@@ -169,7 +169,7 @@ test("with the tiers as columns, a tile stands level with the skills it builds o
     );
     expect(tops[1]).toBeCloseTo(tops[0] ?? 0, 0);
     expect(middle("Quarters, Locked")).toBeCloseTo(
-      (middle("Halves, In progress") + middle("Explain how you shared, Feedback by criteria")) / 2,
+      (middle("Halves, In progress") + middle("Explain how you shared, Not assessed")) / 2,
       0,
     );
   });

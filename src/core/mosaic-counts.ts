@@ -24,27 +24,25 @@ export interface MosaicCounts extends Counts {
 /**
  * The counts of the mosaic of a cognitive map at a time of the device: the same that
  * `<novatrail-skill-mosaic>` draws from the same modules, answer of GetCognitiveMap and time.
- * "Mastered" is `mastered` of `graded`, "by criteria" `byCriteria`, and the month's change `gain`,
- * null when the answer gives no start of the month.
+ * "Mastered" is `mastered` of `graded`, and the month's change `gain`, null when the answer gives
+ * no start of the month.
  */
 export function mosaicCounts(
   modules: readonly MosaicModule[],
   map: MosaicMap,
   now: Date,
 ): MosaicCounts {
-  const { areas, mastered, graded, byCriteria, notAssessed, due, gain } = mosaic(modules, map, now);
+  const { areas, mastered, graded, notAssessed, due, gain } = mosaic(modules, map, now);
   return {
     mastered,
     graded,
-    byCriteria,
     notAssessed,
     due,
     gain,
-    areas: areas.map(({ code, mastered, graded, byCriteria, notAssessed, due, gain }) => ({
+    areas: areas.map(({ code, mastered, graded, notAssessed, due, gain }) => ({
       code,
       mastered,
       graded,
-      byCriteria,
       notAssessed,
       due,
       gain,
@@ -89,20 +87,18 @@ export function weekCounts(
 ): WeekCounts {
   const { mosaic: drawn, gained } = weekMap(modules, week, previous, now);
   const mine = gained === null ? null : new Set(gained);
-  const { mastered, graded, byCriteria, notAssessed, due } = drawn;
+  const { mastered, graded, notAssessed, due } = drawn;
   return {
     mastered,
     graded,
-    byCriteria,
     notAssessed,
     due,
     gained,
-    areas: drawn.areas.map(({ code, cells, mastered, graded, byCriteria, notAssessed, due }) => ({
+    areas: drawn.areas.map(({ code, cells, mastered, graded, notAssessed, due }) => ({
       code,
       isGoal: code === goal,
       mastered,
       graded,
-      byCriteria,
       notAssessed,
       due,
       gained:

@@ -98,11 +98,11 @@ test("a skill of the same module that teaches the same anchor skill is no other 
   ]);
 });
 
-test("each state its practice: more once mastered, review when due, write by criteria", () => {
+test("each state its practice: more once mastered, review when due, practise when not assessed", () => {
   const cases = [
     ["count-objects", "more"],
     ["equal-groups", "review"],
-    ["explain-sharing", "write"],
+    ["explain-sharing", "practise"],
     ["draw-shares", "practise"],
     ["halves", "practise"],
     ["quarters", "locked"],

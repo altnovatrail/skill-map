@@ -29,7 +29,6 @@ const WORD: Readonly<Record<SkillStatus, string>> = {
   "ready-to-start": states.ready,
   locked: states.locked,
   "no-tasks": states["no-tasks"],
-  "feedback-by-criteria": marks.rubric,
   "not-assessed": marks.none,
 };
 

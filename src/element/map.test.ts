@@ -46,7 +46,7 @@ describe("the tree of example/fair-shares on the learner's view", () => {
       ["Count objects, Mastered", "Draw shares, Not assessed"],
       [
         "Equal groups, Time to review",
-        "Explain how you shared, Feedback by criteria",
+        "Explain how you shared, Not assessed",
         "Halves, In progress",
       ],
       ["Share with a remainder, Ready to start", "Quarters, Locked"],
@@ -83,10 +83,7 @@ describe("the tree of example/fair-shares on the learner's view", () => {
     expect(details?.previousElementSibling).toBe(quarters.parentElement);
     expect(details?.textContent).toContain("Builds on");
     expect(details?.textContent).toContain("Waits for: Halves");
-    expect(chips()).toEqual([
-      "Explain how you shared, Feedback by criteria",
-      "Halves, In progress",
-    ]);
+    expect(chips()).toEqual(["Explain how you shared, Not assessed", "Halves, In progress"]);
     await expect.element(chip("Halves, In progress")).toBeVisible();
     expect(page.getByRole("button", { name: "Practise" }).query()).toBeNull();
   });
@@ -115,7 +112,7 @@ describe("the tree of example/fair-shares on the learner's view", () => {
     expect(button("Count objects, Mastered").getAttribute("aria-expanded")).toBe("true");
     const opens = [
       "Equal groups, Time to review",
-      "Explain how you shared, Feedback by criteria",
+      "Explain how you shared, Not assessed",
       "Halves, In progress",
     ];
     expect(chips()).toEqual(opens);
@@ -376,7 +373,7 @@ describe("the views", () => {
   test("without skillMap there are no states and no Practise, and the marks stay", async () => {
     await mount({ view: "learner" }, null);
     await expect.element(tile("Quarters")).toBeVisible();
-    await expect.element(tile("Explain how you shared, Feedback by criteria")).toBeVisible();
+    await expect.element(tile("Explain how you shared, Not assessed")).toBeVisible();
     await expect.element(tile("Multiplication table")).toBeVisible();
     await userEvent.click(tile("Quarters"));
     expect(page.getByRole("button", { name: "Practise" }).query()).toBeNull();
@@ -411,9 +408,9 @@ test("the map's own words are English for a language the package has not, whatev
   }
 });
 
-test("on the adult's view a skill of rubric has no numbers: GetSkillMap gives it no state", async () => {
+test("on the adult's view a skill not assessed has no numbers: GetSkillMap gives it no state", async () => {
   await mount({ view: "adult" });
-  await userEvent.click(tile("Explain how you shared, Feedback by criteria"));
+  await userEvent.click(tile("Explain how you shared, Not assessed"));
   expect(shadow().getElementById("details")?.textContent).not.toContain("answers");
 });
 
