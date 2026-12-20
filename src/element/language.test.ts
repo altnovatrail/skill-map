@@ -5,7 +5,7 @@ import { button, chip, mount, mounted, settled, shadow, tile, useMap } from "./m
 
 // The map in Russian, by its own attribute lang:
 // the package's words are Russian, the titles stay in the explanation language, and an anchor
-// skill's title in English.
+// skill's title is Russian, from the dictionary of the shared taxonomy.
 
 useMap();
 
@@ -21,10 +21,13 @@ describe("lang=ru", () => {
       "Ярус 3",
     ]);
     await expect.element(tile("Quarters, Ещё закрыт")).toBeVisible();
-    await expect.element(tile("Multiplication table, Владеет")).toBeVisible();
+    await expect.element(tile("Таблица умножения, Владеет")).toBeVisible();
     await expect.element(tile("Draw shares, Без оценки")).toBeVisible();
     expect(shadow().querySelector(".map")?.getAttribute("lang")).toBe("ru");
     expect(button("Quarters, Ещё закрыт").querySelector(".title")?.getAttribute("lang")).toBe("en");
+    expect(button("Таблица умножения, Владеет").querySelector(".title")?.getAttribute("lang")).toBe(
+      "ru",
+    );
   });
 
   test("a locked skill waits in Russian, and an open one is chosen by Заниматься", async () => {
@@ -56,9 +59,7 @@ describe("lang=ru", () => {
   test("an anchor skill's holding and reason are Russian", async () => {
     await mount({ view: "learner", lang: "ru" });
     await userEvent.click(tile("Halves, В работе"));
-    expect(details()).toContain(
-      "Fractions of a whole — Не владеет — не освоен навык, который ему учит",
-    );
+    expect(details()).toContain("Доли целого — Не владеет — не освоен навык, который ему учит");
   });
 });
 

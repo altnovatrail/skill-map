@@ -1,18 +1,29 @@
-// Written by scripts/taxonomy.ts from the format file of a release of spec, verified by spec's
-// release-verify and held by its sha256 since: `just taxonomy` writes it anew. Do not
-// edit it by hand: ci-lint checks it against the file.
+// The titles of the anchor skills: the dictionary of the shared taxonomy that spec's package
+// carries, the title of each anchor skill in each language of the interface. The package enters
+// through spec's release-verify-npm, as the closed list of areas does.
 
-/** The format file the titles come from, and its digest. */
-export const SOURCE = {
-  release: "spec v0.31.0",
-  file: "format-0.7.tar.gz",
-  sha256: "5e9ad0c7fda91141cc25371e2920c485e574b732fe836437e8a9fa5b494fc303",
-} as const;
+import TITLES_FILE from "@altnovatrail/spec/format/anchor-titles.json" with { type: "json" };
+import type { AnchorTitles } from "@altnovatrail/spec/formatv0";
 
-/** The English title of each anchor skill of the shared taxonomy, by ID. */
-export const ANCHOR_TITLES: Readonly<Record<string, string>> = {
-  "core.division-with-remainder": "Division with a remainder",
-  "core.fractions-of-a-whole": "Fractions of a whole",
-  "core.linear-equations": "Linear equations",
-  "core.multiplication-table": "Multiplication table",
-};
+/** Each anchor skill's titles by its ID, each by a language's tag. */
+const TITLES = (TITLES_FILE as AnchorTitles).anchors as Readonly<
+  Record<string, { readonly title: Readonly<Record<string, string>> }>
+>;
+
+/** A title, and the language it is in, which its node takes as its own `lang`. */
+export interface AnchorTitle {
+  readonly text: string;
+  readonly lang: string;
+}
+
+/**
+ * The title of an anchor skill in the language of the map's words: in that language where the
+ * dictionary has it, else in English. An ID the dictionary does not know is shown as it is, in
+ * English, as the taxonomy writes its IDs.
+ */
+export function anchorTitle(id: string, lang: string): AnchorTitle {
+  const titles = Object.hasOwn(TITLES, id) ? TITLES[id]?.title : undefined;
+  const own = titles !== undefined && Object.hasOwn(titles, lang) ? titles[lang] : undefined;
+  if (own !== undefined) return { text: own, lang };
+  return { text: titles?.en ?? id, lang: "en" };
+}

@@ -9,7 +9,7 @@
 
 import type { Mosaic, MosaicCell } from "../core/mosaic.js";
 import { type Placing, placeWindow, SHEET_BELOW, type SkillWindow } from "../core/skill-window.js";
-import { ANCHOR_TITLES } from "./anchor-titles.js";
+import { anchorTitle } from "./anchor-titles.js";
 import { CROSS, cellIcon, glyph, HOURGLASS } from "./cell-icons.js";
 import { formatsOf, formOf, type Words } from "./words.js";
 
@@ -387,9 +387,10 @@ export class MosaicWindow {
     const chip = this.#node("span", "chip anchor-chip");
     const diamond = this.#node("span", "diamond-i");
     diamond.setAttribute("aria-hidden", "true");
+    const title = anchorTitle(id, words.lang);
     chip.append(
       diamond,
-      this.#text("span", ANCHOR_TITLES[id] ?? id, "en", words.lang),
+      this.#text("span", title.text, title.lang, words.lang),
       this.#hidden(words.separator + words.mosaic.window.anchor),
     );
     return chip;

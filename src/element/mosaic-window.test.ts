@@ -182,6 +182,16 @@ describe("what the window shows", () => {
     expect(dialog().querySelector(".pop-title")?.getAttribute("lang")).toBe("en");
     expect(button("Закрыть").getAttribute("aria-label")).toBe("Закрыть");
   });
+
+  test("in Russian an anchor skill no module teaches has its Russian title, in the window's language", async () => {
+    await mountMosaic({ lang: "ru" });
+    await open("Share with a remainder");
+    expect(parts()).toContain(
+      "Опирается на Equal groups, Пора повторить Таблица умножения, навык-опора, которому здесь не учит ни один модуль",
+    );
+    const chip = dialog().querySelector(".anchor-chip span:not(.diamond-i)");
+    expect([chip?.textContent, chip?.hasAttribute("lang")]).toEqual(["Таблица умножения", false]);
+  });
 });
 
 describe("the window's actions", () => {
