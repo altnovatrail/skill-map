@@ -1,7 +1,17 @@
 import { describe, expect, test } from "vitest";
 import { page, userEvent } from "vitest/browser";
 import type { SkillChooseEvent } from "./index.js";
-import { button, chip, mount, mounted, settled, shadow, tile, useMap } from "./map.fixture.js";
+import {
+  button,
+  chip,
+  MANIFEST,
+  mount,
+  mounted,
+  settled,
+  shadow,
+  tile,
+  useMap,
+} from "./map.fixture.js";
 
 // The map in Russian, by its own attribute lang:
 // the package's words are Russian, the titles stay in the explanation language, and an anchor
@@ -28,6 +38,17 @@ describe("lang=ru", () => {
     expect(button("Таблица умножения, Владеет").querySelector(".title")?.getAttribute("lang")).toBe(
       "ru",
     );
+  });
+
+  test("a module of format 0.10 in its translation: the titles in the text language app gives in the explanation language's place", async () => {
+    await mount({ view: "learner", lang: "ru" });
+    mounted().manifest = {
+      ...MANIFEST,
+      languages: { explanation: "ru", translations: ["ru"] },
+    } as typeof MANIFEST;
+    await settled();
+    expect(button("Quarters, Ещё закрыт").querySelector(".title")?.getAttribute("lang")).toBe("ru");
+    expect(shadow().querySelector(".map")?.getAttribute("lang")).toBe("ru");
   });
 
   test("a locked skill waits in Russian, and an open one is chosen by Заниматься", async () => {
