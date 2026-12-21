@@ -19,17 +19,14 @@ ci: ci-lint ci-test ci-engines ci-vuln ci-licenses
 
 # Fail on code Biome would format or flag, on a type error in any of the three programs — the
 # DOM-free part sees neither the DOM nor Node, the element sees the DOM, and the scripts, the
-# configuration and the tests see Node too — on icons and a NOTICE that are not what the set
-# package-lock.json pins gives, and on titles of anchor skills that are not what the pinned
-# format file of spec's release gives. That check downloads the file from the release, so the
-# network has to be reachable.
+# configuration and the tests see Node too — and on icons and a NOTICE that are not what the set
+# package-lock.json pins gives.
 ci-lint: _install
     {{ bin }}/biome ci
     {{ bin }}/tsc --noEmit -p tsconfig.core.json
     {{ bin }}/tsc --noEmit -p tsconfig.element.json
     {{ bin }}/tsc --noEmit -p tsconfig.node.json
     node scripts/icons.ts --check
-    node scripts/taxonomy.ts --check
 
 # Build the package, run the tests in Node and in Chromium with their coverage, which .github's
 # TypeScript wrapper sends to Codecov from coverage/lcov.info, and check the package the way a
@@ -114,24 +111,6 @@ release-files version: build
     (cd dist && sha256sum -- "$archive" LICENSE > SHA256SUMS)
     cat dist/SHA256SUMS
 
-# Write the English titles of the anchor skills, src/element/anchor-titles.ts, anew from the format
-# file of the release of spec that scripts/taxonomy.ts names: after a move to a new tag of spec.
-# The recipe downloads the file and its bundle into node_modules/.taxonomy, the folder the
-# script names, and removes it after; the script verifies them by spec's release-verify, so spec/
-# has to be checked out, and pins the file's sha256, which ci-lint holds it to from then on.
-taxonomy:
-    #!/usr/bin/env bash
-    set -euo pipefail
-    folder=node_modules/.taxonomy
-    rm -rf "$folder"
-    mkdir -p "$folder"
-    trap 'rm -rf "$folder"' EXIT
-    urls="$(node scripts/taxonomy.ts --urls)"
-    for url in $urls; do
-        curl --fail --silent --show-error --location --output "$folder/${url##*/}" "$url"
-    done
-    JUST={{ quote(just_executable()) }} node scripts/taxonomy.ts --write
-
 # Write the icons of the map's states, marks and holdings, src/element/icons.ts, and NOTICE anew from
 # the set of Material Symbols that package-lock.json pins: after a new version of the set, or a new
 # icon in scripts/icons.ts's table. Nothing goes to the network.
@@ -152,10 +131,11 @@ demo: _install
 demo-build: _install
     {{ bin }}/vite build --config demo/vite.config.ts
 
-# Verify the module index of the release of modules that scripts/demo-data.ts names by spec's
-# release-verify, and pin its sha256 in demo/release.ts, which the demo holds the index to from
-# then on: after a move to a new release of modules. The recipe downloads the index and its bundle
-# into node_modules/.demo-pin, the folder the script names, and removes it after.
+# Verify the module index of the release of modules and the format file of the release of spec
+# that scripts/demo-data.ts names by spec's release-verify, and pin their sha256 in demo/release.ts,
+# which the demo holds them to from then on: after a move to a new release of modules, or of the
+# format the demo reads. The recipe downloads the files and their bundles into
+# node_modules/.demo-pin, the folder the script names, and removes it after.
 demo-pin: _install
     #!/usr/bin/env bash
     set -euo pipefail

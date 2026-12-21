@@ -1,22 +1,22 @@
 import { readFileSync } from "node:fs";
 import { expect, test } from "vitest";
-import { RELEASE } from "../demo/release.ts";
+import { FORMAT_FILE, RELEASE } from "../demo/release.ts";
 import {
   indexEntries,
   LEFT,
   MODULES,
   openPackage,
   render,
+  SPEC,
   sha256Of,
   TARGET,
   URLS,
   vectorOf,
 } from "./demo-data.ts";
-import { RELEASE as FORMAT_RELEASE } from "./taxonomy.ts";
 
 const bytes = (text: string) => new TextEncoder().encode(text);
 /** The format the demo reads, and one it does not. */
-const FORMAT = FORMAT_RELEASE.format;
+const FORMAT = SPEC.format;
 const OTHER = "99.0";
 
 const INDEX = bytes(
@@ -104,7 +104,7 @@ test("a vector of tiers gives its graph and its tiers, and one without them is r
   );
   expect(vector).toEqual({
     name: "chain",
-    source: `spec ${FORMAT_RELEASE.tag}, format/vectors/tiers/chain.yaml`,
+    source: `spec ${SPEC.tag}, format/vectors/tiers/chain.yaml`,
     graph: { skills: { a: { title: "A", assessability: "verdict" } } },
     tiers: { a: 1 },
     areas: {},
@@ -115,12 +115,19 @@ test("a vector of tiers gives its graph and its tiers, and one without them is r
   );
 });
 
-test("the pinned digest in the demo is what render writes for it, and names the release the script reads", () => {
+test("the pinned digests in the demo are what render writes for them, and name the releases the script reads", () => {
   expect(RELEASE.sha256).toMatch(/^[0-9a-f]{64}$/);
-  expect(readFileSync(TARGET, "utf8")).toBe(render(RELEASE.sha256));
+  expect(FORMAT_FILE.sha256).toMatch(/^[0-9a-f]{64}$/);
+  expect(readFileSync(TARGET, "utf8")).toBe(render(RELEASE.sha256, FORMAT_FILE.sha256));
   expect(RELEASE.release).toBe(`${MODULES.repository} ${MODULES.tag}`);
+  expect(FORMAT_FILE).toMatchObject({
+    release: `${SPEC.repository} ${SPEC.tag}`,
+    file: `format-${SPEC.format}.tar.gz`,
+  });
   expect(URLS).toEqual([
     "https://github.com/altnovatrail/modules/releases/download/v0.2.23/module-index.json",
     "https://github.com/altnovatrail/modules/releases/download/v0.2.23/module-index.json.sigstore.json",
+    "https://github.com/altnovatrail/spec/releases/download/v0.31.0/format-0.7.tar.gz",
+    "https://github.com/altnovatrail/spec/releases/download/v0.31.0/format-0.7.tar.gz.sigstore.json",
   ]);
 });

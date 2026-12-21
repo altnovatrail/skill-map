@@ -37,7 +37,7 @@ import {
   type Shown,
   shownOf,
 } from "../core/states.js";
-import { ANCHOR_TITLES } from "./anchor-titles.js";
+import { anchorTitle } from "./anchor-titles.js";
 import { ICONS, type IconValue } from "./icons.js";
 import type { ExamplePart, ExampleTask, SkillExamples } from "./index.js";
 import { Lines, SVG } from "./lines.js";
@@ -849,16 +849,19 @@ export class MapTree {
     return lines.map((line) => this.#paragraph(line, "number"));
   }
 
-  /** The title of a skill of the module in its language, or an anchor skill's in English. */
+  /** The title of a skill of the module in its language, or an anchor skill's in the words' own,
+   * else in English. */
   #title(id: string, anchor: boolean, data: MapData): HTMLElement {
-    return anchor
-      ? this.#text("span", ANCHOR_TITLES[id] ?? id, "en", "title")
-      : this.#text(
-          "span",
-          data.graph.skills[id]?.title ?? id,
-          data.manifest.languages.explanation,
-          "title",
-        );
+    if (anchor) {
+      const { text, lang } = anchorTitle(id, data.words.lang);
+      return this.#text("span", text, lang, "title");
+    }
+    return this.#text(
+      "span",
+      data.graph.skills[id]?.title ?? id,
+      data.manifest.languages.explanation,
+      "title",
+    );
   }
 
   /** The titles of skills of the module, as a list of the words' language. */

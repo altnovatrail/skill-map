@@ -1,30 +1,29 @@
 // The graphs of the page to try the map on by hand: those of the modules of the first slice,
-// from a release of modules, and the vectors of tiers of the format file of spec's release. Both
-// enter through spec's release-verify once, and their digests hold them from then on:
+// from a release of modules, and the vectors of tiers of the format file of a release of spec.
+// Both enter through spec's release-verify once, and their digests hold them from then on:
 //
-//   just demo-pin                      verify the module index and pin its sha256 in demo/release.ts
+//   just demo-pin                      verify the module index and the format file, and pin their
+//                                      sha256 in demo/release.ts
 //   the demo's Vite configuration      load the graphs, held to the pinned digests, into memory
 //
 // The module index is the signed file. Its entry names a package by the sha256 of the package's
 // inventory.json, which names its server part, server.json, by that file's sha256: a chain of
 // digests from the pinned index to the manifest, the skill graph and the tiers the map is drawn
-// from. The format file is held to the sha256 that
-// src/element/anchor-titles.ts already pins. Nothing of the network is written to a file:
+// from. The format file is signed too, and held to its own pinned sha256. The two are of one
+// format version, which the index's modules must have for the demo to draw them, so they move
+// together, not with the tag of spec/. Nothing of the network is written to a file:
 // archives are read in memory and tar reads them from its standard input (CodeQL
-// js/http-to-file-access). Pinning reads the index and its bundle from PIN_FOLDER, where the recipe
-// downloaded them: nothing of the command line goes into a path or a command.
+// js/http-to-file-access). Pinning reads the files and their bundles from PIN_FOLDER, where the
+// recipe downloaded them: nothing of the command line goes into a path or a command.
 
 import { execFileSync } from "node:child_process";
+import { createHash } from "node:crypto";
 import { readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { parse } from "yaml";
-import { RELEASE } from "../demo/release.ts";
-import { SOURCE } from "../src/element/anchor-titles.ts";
+import { FORMAT_FILE, RELEASE } from "../demo/release.ts";
 import { download } from "./download.ts";
 import { TAR } from "./tar.ts";
-import { RELEASE as FORMAT_RELEASE, URLS as FORMAT_URLS, sha256Of } from "./taxonomy.ts";
-
-export { sha256Of };
 
 /** The release of modules whose index is pinned, and the file of it. */
 export const MODULES = {
@@ -37,7 +36,11 @@ export const MODULES = {
  * skills of a kind the map has no word for.
  */
 export const LEFT: readonly string[] = ["novatrail/english-essays"];
-/** Where `just demo-pin` downloads the index and its bundle, and removes them after. */
+/** The release of spec whose format file gives the vectors of tiers, and its format version. */
+export const SPEC = { repository: "spec", tag: "v0.31.0", format: "0.7" } as const;
+/** The format file of that release. */
+const FORMAT_NAME = `format-${SPEC.format}.tar.gz`;
+/** Where `just demo-pin` downloads the files and their bundles, and removes them after. */
 export const PIN_FOLDER = "node_modules/.demo-pin";
 /** Where the pinned digest is written. */
 export const TARGET = "demo/release.ts";
@@ -45,15 +48,25 @@ export const TARGET = "demo/release.ts";
 /** A file of a release of modules, by its tag and its name. */
 const URL_OF = (tag: string, name: string) =>
   `https://github.com/altnovatrail/${MODULES.repository}/releases/download/${tag}/${name}`;
+/** A file of the release of spec. */
+const SPEC_URL_OF = (name: string) =>
+  `https://github.com/altnovatrail/${SPEC.repository}/releases/download/${SPEC.tag}/${name}`;
 
-/** The addresses of the index and its bundle, which `just demo-pin` downloads. */
+/** The addresses of the index and the format file, each with its bundle, which `just demo-pin`
+ * downloads. */
 export const URLS = [
   URL_OF(MODULES.tag, MODULES.file),
   URL_OF(MODULES.tag, `${MODULES.file}.sigstore.json`),
+  SPEC_URL_OF(FORMAT_NAME),
+  SPEC_URL_OF(`${FORMAT_NAME}.sigstore.json`),
 ] as const;
 
-/** The format version whose packages and vectors the demo reads: the one spec/ stands on. */
-const FORMAT = FORMAT_RELEASE.format;
+/** The format version whose packages and vectors the demo reads. */
+const FORMAT = SPEC.format;
+
+export function sha256Of(bytes: Uint8Array): string {
+  return createHash("sha256").update(bytes).digest("hex");
+}
 
 /** The vectors of tiers the demo draws, by their names in format/vectors/tiers/. */
 export const VECTORS = ["chain", "longest-chain", "olympiad-math", "two-graphs", "one-tier"];
@@ -163,7 +176,7 @@ export function vectorOf(name: string, text: string): DemoGraph {
   }
   return {
     name,
-    source: `spec ${FORMAT_RELEASE.tag}, format/vectors/tiers/${name}.yaml`,
+    source: `spec ${SPEC.tag}, format/vectors/tiers/${name}.yaml`,
     graph: skill_graph,
     tiers: skill_tiers,
     areas: {},
@@ -192,12 +205,12 @@ async function modules(): Promise<DemoGraph[]> {
   );
 }
 
-/** The vectors of tiers of the format file, held to the sha256 the anchor skills' titles pin. */
+/** The vectors of tiers of the format file, held to its pinned sha256. */
 async function vectors(): Promise<DemoGraph[]> {
-  const format = await download(FORMAT_URLS[0]);
+  const format = await download(SPEC_URL_OF(FORMAT_NAME));
   const sha256 = sha256Of(format);
-  if (sha256 !== SOURCE.sha256) {
-    throw new Error(`${SOURCE.file} is sha256 ${sha256}, not ${SOURCE.sha256}`);
+  if (sha256 !== FORMAT_FILE.sha256) {
+    throw new Error(`${FORMAT_FILE.file} is sha256 ${sha256}, not ${FORMAT_FILE.sha256}`);
   }
   return VECTORS.map((name) =>
     vectorOf(
@@ -214,44 +227,50 @@ export async function loadGraphs(): Promise<DemoGraph[]> {
 }
 
 /** The source of demo/release.ts. */
-export function render(sha256: string): string {
+export function render(index: string, format: string): string {
   return [
-    "// Written by scripts/demo-data.ts from the module index of a release of modules, verified by",
-    "// spec's release-verify and held by its sha256 since: `just demo-pin` writes it anew.",
-    "// Do not edit it by hand.",
+    "// Written by scripts/demo-data.ts from the module index of a release of modules and the format",
+    "// file of a release of spec, verified by spec's release-verify and held by their sha256 since:",
+    "// `just demo-pin` writes it anew. Do not edit it by hand.",
     "",
     "/** The module index the demo's graphs come from, and its digest. */",
     "export const RELEASE = {",
     `  release: ${JSON.stringify(`${MODULES.repository} ${MODULES.tag}`)},`,
     `  file: ${JSON.stringify(MODULES.file)},`,
-    `  sha256: ${JSON.stringify(sha256)},`,
+    `  sha256: ${JSON.stringify(index)},`,
+    "} as const;",
+    "",
+    "/** The format file the demo's vectors of tiers come from, and its digest. */",
+    "export const FORMAT_FILE = {",
+    `  release: ${JSON.stringify(`${SPEC.repository} ${SPEC.tag}`)},`,
+    `  file: ${JSON.stringify(FORMAT_NAME)},`,
+    `  sha256: ${JSON.stringify(format)},`,
     "} as const;",
     "",
   ].join("\n");
 }
 
-/** Verifies the index in PIN_FOLDER, with its bundle, by release-verify, and pins its sha256. */
+/** Verifies a file of a release in PIN_FOLDER, with its bundle, by release-verify, and gives its
+ * sha256. */
+function verified(just: string, repository: string, tag: string, name: string): string {
+  const file = join(PIN_FOLDER, name);
+  execFileSync(
+    just,
+    ["-f", "spec/justfile", "release-verify", repository, tag, file, `${file}.sigstore.json`],
+    { stdio: "inherit" },
+  );
+  return sha256Of(readFileSync(file));
+}
+
+/** Verifies the index and the format file in PIN_FOLDER by release-verify, and pins their sha256. */
 function pin(): string {
   // The just that runs the recipe, by its path: none is looked up in PATH.
   const just = process.env.JUST;
   if (just === undefined) throw new Error("run it by just demo-pin, which names its just");
-  const index = join(PIN_FOLDER, MODULES.file);
-  execFileSync(
-    just,
-    [
-      "-f",
-      "spec/justfile",
-      "release-verify",
-      MODULES.repository,
-      MODULES.tag,
-      index,
-      `${index}.sigstore.json`,
-    ],
-    { stdio: "inherit" },
-  );
-  const sha256 = sha256Of(readFileSync(index));
-  writeFileSync(TARGET, render(sha256));
-  return `wrote ${TARGET} from ${MODULES.file} of ${MODULES.repository} ${MODULES.tag}, sha256 ${sha256}`;
+  const index = verified(just, MODULES.repository, MODULES.tag, MODULES.file);
+  const format = verified(just, SPEC.repository, SPEC.tag, FORMAT_NAME);
+  writeFileSync(TARGET, render(index, format));
+  return `wrote ${TARGET} from ${MODULES.file} of ${MODULES.repository} ${MODULES.tag}, sha256 ${index}, and ${FORMAT_NAME} of ${SPEC.repository} ${SPEC.tag}, sha256 ${format}`;
 }
 
 if (import.meta.main && process.argv[2] === "--urls") {
