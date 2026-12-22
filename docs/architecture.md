@@ -37,7 +37,7 @@
 
 ## 2. To decide when detailed
 
-For the module map the card leaves nothing to decide: the detailing decided the data and the element's agreement, the layout and the tiers on the map and the ranks on the map, and `spec` decided the tiers and publishing. For the cognitive map the card left the elements of the mosaic and of the weekly view, which skills make one cell and its state, and the skill's window across the modules: the mosaic, its cell, the window and the map of a week are decided below. The design below holds all of it. The points below say each decision in a sentence; the fifth is open.
+For the module map the card leaves nothing to decide: the detailing decided the data and the element's agreement, the layout and the tiers on the map and the ranks on the map, `spec` decided the tiers and publishing, and `app` shows beside the map the modules that teach an anchor skill. For the cognitive map the card left the elements of the mosaic and of the weekly view, which skills make one cell and its state, and the skill's window across the modules: the mosaic, its cell, the window and the map of a week are decided below. The design below holds all of it. The points below say each decision in a sentence.
 
 **Deferred on purpose:**
 - what a rank is in NovaTrail — О-13, which holds the conclusions of the map's detailing too. Until it is decided, there are no ranks on the map;
@@ -60,15 +60,9 @@ For the module map the card leaves nothing to decide: the detailing decided the 
 
 - **The gist:** the package comes out in npm, in the scope `@altnovatrail`, and the signature of the release file is checked by the recipe `release-verify` of `spec`.
 
-### 2.5. Modules that teach an anchor skill whose holding is "unknown" — open (Д211 spec)
+### 2.5. Modules that teach an anchor skill whose holding is "unknown" — decided
 
-- **The gist:** an anchor skill in the response of `GetSkillMap` has `teaching_modules` — the IDs of the modules of the module catalog of `api` that teach the anchor skill and are not connected to the profile: their current version suits the profile by audience and names the skill in `teaches`. The answer of `spec` to the row В36 of `engine` says to show them to the adult and the learner at "unknown" — with the title from the open view of the module manifest and connecting, `ConnectModule`, — and where, on the map or beside it, the detailings of `app` and `skill-map` decide (Д211 spec). The map does not read the field.
-- **What is known:** the map draws what `app` gave it, and itself does nothing but the events `skillchoose` and `skillopen`. It has no titles of the skills of other modules, so it does not show `teaching_skills`; the titles of the catalog's modules are not in its data either — the open views of their module manifests are held by `app`. Connecting a module is a request of `app` to `api`. `app` decides its own "where" along with its work on the skill map (Д211 spec).
-- **Options:**
-  - (a) not on the map: `app` shows the modules beside it, and the map, as now, says "unknown" with the reason. The element's agreement does not change;
-  - (b) on the map, in the details of an anchor skill at "unknown": the modules by title and a button to connect. This needs a new property with the modules' titles — `app` takes them from the module manifests — and a new event with the module's ID, that is, a change of the data and of the element's agreement in the decision log and an edit of the card in `spec` by a row «В реестр spec».
-- **Recommendation:** (a), until `app` has decided its screen: connecting is an action on the profile, not on the map, and the element's agreement stays what `app` already builds in. If `app` decides to show the modules in the card of an anchor skill, then (b), as a task of its own.
-- **Decides:** the author — the row В11 of table 3, [run/QUESTIONS.md](../run/QUESTIONS.md).
+- **The gist:** the map does not show them. `app` shows them beside the map, above it, as one list of the modules of all anchor skills whose holding is "unknown", each by its title and with a button to connect it. The element says "unknown" with the reason, and its agreement has neither the titles of other modules nor an event to connect one: connecting is an action on the profile, not on the map.
 
 ### 2.6. The mosaic of areas — decided
 
@@ -115,7 +109,7 @@ The titles, the descriptions, the names of the tiers and of the bands are in the
 | the band of the module's level | `GetSkillMapResponse.level_band` | mastery band | no | no |
 | when an adult last set the module's level | `GetSkillMapResponse.level_set_at` | the adult's correction of a module's level | no | no |
 
-"—" — the field is not shown but serves the map. The map does not name the skills that teach an anchor skill: they are the full IDs of skills of other modules, and it has no titles for them; the skills of its own module that teach it are seen by `teaches`. The modules that teach an anchor skill and are not connected are IDs of the catalog's modules: the map does not show them, and whether it will is the open point above. There are no traps on the map. The band of the module's level and when an adult last set it are in the answer: `app` shows them — the adult's "Easier" and "Harder", and to every learner "the level was set by an adult" with its date —, and the element reads neither.
+"—" — the field is not shown but serves the map. The map does not name the skills that teach an anchor skill: they are the full IDs of skills of other modules, and it has no titles for them; the skills of its own module that teach it are seen by `teaches`. The modules that teach an anchor skill and are not connected are IDs of the catalog's modules: the map does not show them, and `app` does, beside it. There are no traps on the map. The band of the module's level and when an adult last set it are in the answer: `app` shows them — the adult's "Easier" and "Harder", and to every learner "the level was set by an adult" with its date —, and the element reads neither.
 
 ### 3.2. The states on the map
 

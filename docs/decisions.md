@@ -428,10 +428,12 @@
 
 ## The modules that teach an anchor skill
 
-**R18. The element does not show `teaching_modules` of `AnchorSkillState`, the modules of the catalog that teach an anchor skill and are not connected to the profile: it has no titles of these modules, and whether the map shows them is still to decide, in [architecture.md](architecture.md) and row В11 of [run/QUESTIONS.md](../run/QUESTIONS.md).** `spec` leaves it to the map's own detailing.
+**R18. The element does not show `teaching_modules` of `AnchorSkillState`, the modules of the catalog that teach an anchor skill and are not connected to the profile: `app` shows them beside the map, with their titles and a button to connect.** `spec` leaves the place to the detailing of `app` and `skill-map`.
 - The field is in the test fixture `src/core/fair-shares.fixture.ts`, which the type requires; no code of the element reads it.
 
-— *Why:* the IDs of the catalog's modules are no text for the learner, and their titles are no data the element takes: showing them would change its agreement with `app`.
+— *Why:* the IDs of the catalog's modules are no text for the learner, and their titles are no data the element takes: showing them would change its agreement with `app`. Connecting a module is an action on the profile, a request of `app` to `api`, not a choice on the map; and `app` holds the titles already, from the manifests of the catalog.
+
+— *Rejected:* the modules in the card of an anchor skill, with a button to connect: a new property with their titles and a new event with a module's ID, for what `app` shows beside the map without either.
 
 — *Consequence:* `src/core/fair-shares.fixture.ts`; [architecture.md](architecture.md).
 
