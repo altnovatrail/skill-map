@@ -1,6 +1,6 @@
 # skill-map — architecture
 
-> What the component does, what it does not do and what is still to be decided about it. This is the detail of its card, the one in `spec/docs/architecture.md` whose heading names `skill-map`. The card stays the summary: if the detail changes what the card says, the card is changed in `spec` the same way as a question for its registers, by a row «В реестр spec».
+> What the component does, what it does not do and what is still to be decided about it. This is the detail of its card, the one in `spec/docs/architecture.md` whose heading names `skill-map`. The card stays the summary: if the detail changes what the card says, the card is changed in `spec` the same way as a question for its registers, by a row «For spec's registers».
 >
 > Why it was decided so and not otherwise is in [decisions.md](decisions.md); the work plan is in [RUN.md](../RUN.md). The concepts are the glossary of `spec/docs/concepts.md`. The documents and decisions of `spec` are under `spec/docs/`; a text here says in words what it takes from them, and cites none.
 
