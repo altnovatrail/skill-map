@@ -24,8 +24,8 @@ const choice = (id: string): PageGraph => ({
     bands: [{ id: "b1" }],
   } as unknown as Manifest,
 });
-const CHOICES = [choice("novatrail/olympiad-math"), choice("example/other")];
-const skill = (id: string) => `novatrail/olympiad-math/skill/${id}`;
+const CHOICES = [choice("novatrail/olympiad-tasks-1"), choice("example/other")];
+const skill = (id: string) => `novatrail/olympiad-tasks-1/skill/${id}`;
 
 test("a week begins at midnight on the Monday of the device's week", () => {
   expect(mondayOf(NOW)).toBe("2026-11-02T00:00:00.000Z");
@@ -35,7 +35,7 @@ test("a week begins at midnight on the Monday of the device's week", () => {
 
 test("the week the mosaic stands in, the week before it short of the first three cells mastered", () => {
   const data = weekData(CHOICES, "mastered", "gained", NOW);
-  expect(data.modules.map((module) => module.manifest.id)).toEqual(["novatrail/olympiad-math"]);
+  expect(data.modules.map((module) => module.manifest.id)).toEqual(["novatrail/olympiad-tasks-1"]);
   const counts = weekCounts(data.modules, data.week, data.previousWeek, "logic", NOW);
   expect(counts.mastered).toBe(4);
   expect(counts.areas.map((area) => [area.code, area.isGoal])).toEqual([
