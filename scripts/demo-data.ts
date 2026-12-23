@@ -28,11 +28,11 @@ import { TAR } from "./tar.ts";
 /** The release of modules whose index is pinned, and the file of it. */
 export const MODULES = {
   repository: "modules",
-  tag: "v0.6.1",
+  tag: "v0.7.0",
   file: "module-index.json",
 } as const;
 /** The release of spec whose format file gives the vectors of tiers, and its format version. */
-export const SPEC = { repository: "spec", tag: "v0.36.2", format: "0.10" } as const;
+export const SPEC = { repository: "spec", tag: "v0.37.0", format: "0.11" } as const;
 /** The format file of that release. */
 const FORMAT_NAME = `format-${SPEC.format}.tar.gz`;
 /** Where `just demo-pin` downloads the files and their bundles, and removes them after. */

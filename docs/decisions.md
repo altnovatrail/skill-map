@@ -490,7 +490,7 @@
 
 — *Rejected:* taking `.devcontainer/Dockerfile` out of the paths of the release, now that the release builds the core alone: a pathspec names a file, not its stage, and the core — Node, npm — is what builds the archive.
 
-— *Consequence:* the comments of `justfile`, `ci.yml` and `release.yml` and `.claude/rules/package.md` name the stages; a container built by an older Dockerfile than the tree's is Д12 of [run/DEBT.md](../run/DEBT.md). — `.devcontainer/Dockerfile`; `.github/workflows/`, `justfile`, `.claude/rules/package.md`; [architecture.md](architecture.md).
+— *Consequence:* the comments of `justfile`, `ci.yml` and `release.yml` and `.claude/rules/package.md` name the stages. — `.devcontainer/Dockerfile`; `.github/workflows/`, `justfile`, `.claude/rules/package.md`; [architecture.md](architecture.md).
 
 ## The level of the module
 
