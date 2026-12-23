@@ -1,5 +1,5 @@
-// The graphs of the page to try the map on by hand: those of the modules of the first slice,
-// from a release of modules, and the vectors of tiers of the format file of a release of spec.
+// The graphs of the page to try the map on by hand: those of the modules of a release of
+// modules, and the vectors of tiers of the format file of a release of spec.
 // Both enter through spec's release-verify once, and their digests hold them from then on:
 //
 //   just demo-pin                      verify the module index and the format file, and pin their
@@ -28,16 +28,11 @@ import { TAR } from "./tar.ts";
 /** The release of modules whose index is pinned, and the file of it. */
 export const MODULES = {
   repository: "modules",
-  tag: "v0.2.23",
+  tag: "v0.6.1",
   file: "module-index.json",
 } as const;
-/**
- * The modules the pinned index still holds that the platform no longer reads: their graphs hold
- * skills of a kind the map has no word for.
- */
-export const LEFT: readonly string[] = ["novatrail/english-essays"];
 /** The release of spec whose format file gives the vectors of tiers, and its format version. */
-export const SPEC = { repository: "spec", tag: "v0.31.0", format: "0.7" } as const;
+export const SPEC = { repository: "spec", tag: "v0.36.2", format: "0.10" } as const;
 /** The format file of that release. */
 const FORMAT_NAME = `format-${SPEC.format}.tar.gz`;
 /** Where `just demo-pin` downloads the files and their bundles, and removes them after. */
@@ -69,7 +64,7 @@ export function sha256Of(bytes: Uint8Array): string {
 }
 
 /** The vectors of tiers the demo draws, by their names in format/vectors/tiers/. */
-export const VECTORS = ["chain", "longest-chain", "olympiad-math", "two-graphs", "one-tier"];
+export const VECTORS = ["chain", "longest-chain", "number-puzzles", "two-graphs", "one-tier"];
 
 /** A graph of the demo: what the element takes, and where it came from. */
 export interface DemoGraph {
@@ -105,9 +100,9 @@ function newer(a: string, b: string): number {
 }
 
 /**
- * The modules of the index but those of LEFT, each at its latest version of the format the demo
- * reads that is not withdrawn and names its package and its release, by ID. The index must be the
- * one pinned: its bytes are held to the sha256.
+ * The modules of the index, each at its latest version of the format the demo reads that is not
+ * withdrawn and names its package and its release, by ID. The index must be the one pinned: its
+ * bytes are held to the sha256.
  */
 export function indexEntries(bytes: Uint8Array, pinned: string): Entry[] {
   const sha256 = sha256Of(bytes);
@@ -116,7 +111,6 @@ export function indexEntries(bytes: Uint8Array, pinned: string): Entry[] {
     modules?: Record<string, Record<string, Record<string, unknown>>>;
   };
   return Object.entries(index.modules ?? {})
-    .filter(([id]) => !LEFT.includes(id))
     .flatMap(([id, versions]) => {
       const readable = Object.entries(versions)
         .flatMap(([version, entry]) =>

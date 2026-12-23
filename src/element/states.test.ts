@@ -3,6 +3,7 @@ import { page, userEvent } from "vitest/browser";
 import {
   GRAPH,
   NO_TASKS,
+  NONE_FITS,
   NOW,
   SKILL_MAP,
   skillMap,
@@ -28,6 +29,7 @@ const WORD: Readonly<Record<SkillStatus, string>> = {
   "in-progress": states.practising,
   "ready-to-start": states.ready,
   locked: states.locked,
+  "needs-tutor": states["needs-tutor"],
   "no-tasks": states["no-tasks"],
   "not-assessed": marks.none,
 };
@@ -74,7 +76,7 @@ describe("a skill with no tasks for the learner", () => {
 
   test("needs the tutor, under its title, and the skill after it is ready to start", async () => {
     await mount({ view: "learner" }, NO_TASKS);
-    expect(button(`Halves, ${states["no-tasks"]}`).querySelector(".word")?.textContent).toBe(
+    expect(button(`Halves, ${states["needs-tutor"]}`).querySelector(".word")?.textContent).toBe(
       "Needs the tutor",
     );
     expect(button(`Quarters, ${states.ready}`)).toBeTruthy();
@@ -85,7 +87,7 @@ describe("a skill with no tasks for the learner", () => {
     await mount({ view: "learner" }, NO_TASKS);
     const pills = [...shadow().querySelectorAll(".legend li")].map((item) => item.textContent);
     expect(pills).toContain("Needs the tutor 1");
-    expect(note()?.textContent).toBe(noTasks);
+    expect(note()?.textContent).toBe(noTasks["needs-tutor"]);
     expect(note()?.querySelector("svg.icon")).not.toBeNull();
     // The line stands right under the pills, and is hidden when no skill needs the tutor.
     expect(shadow().querySelector(".legend")?.nextElementSibling).toBe(note());
@@ -93,7 +95,7 @@ describe("a skill with no tasks for the learner", () => {
     mounted().skillMap = SKILL_MAP;
     await settled();
     expect((note() as HTMLElement).checkVisibility()).toBe(false);
-    expect(shadow().textContent).not.toContain(noTasks);
+    expect(shadow().textContent).not.toContain(noTasks["needs-tutor"]);
   });
 
   test("the line under the legend going on new data moves nothing: the focus stays on Close", async () => {
@@ -109,7 +111,7 @@ describe("a skill with no tasks for the learner", () => {
 
   test("its card says it needs the tutor, and why in place of Practise", async () => {
     await mount({ view: "learner" }, NO_TASKS);
-    await userEvent.click(tile(`Halves, ${states["no-tasks"]}`));
+    await userEvent.click(tile(`Halves, ${states["needs-tutor"]}`));
     expect(card().querySelector(".card-status")?.textContent).toBe("Needs the tutor");
     expect(why()?.textContent).toBe("Its tasks need the tutor, not open for this profile yet");
     expect(page.getByRole("button", { name: "Practise" }).query()).toBeNull();
@@ -120,7 +122,7 @@ describe("a skill with no tasks for the learner", () => {
     await mount({ view: "learner" }, NO_TASKS);
     await userEvent.click(tile(`Equal groups, ${states.mastered}`));
     expect(card().querySelector(".card-status")?.textContent).toBe("Mastered");
-    expect(why()?.textContent).toBe(noTasks);
+    expect(why()?.textContent).toBe(noTasks["needs-tutor"]);
     expect(page.getByRole("button", { name: "Practise" }).query()).toBeNull();
     // The skill after it opens with Practise.
     await userEvent.click(tile(`Share with a remainder, ${states.ready}`));
@@ -128,21 +130,50 @@ describe("a skill with no tasks for the learner", () => {
     expect(why()).toBeNull();
   });
 
+  test("with none for the learner's age it says so, and never that the tutor is wanted", async () => {
+    await mount({ view: "learner" }, NONE_FITS);
+    const pills = [...shadow().querySelectorAll(".legend li")].map((item) => item.textContent);
+    expect(pills).toContain("No tasks yet 1");
+    const shown = () =>
+      [...shadow().querySelectorAll<HTMLElement>(".legend-note")].filter((line) =>
+        line.checkVisibility(),
+      );
+    expect(shown().map((line) => line.textContent)).toEqual(["No tasks here for this age yet"]);
+    await userEvent.click(tile("Halves, No tasks yet"));
+    expect(card().querySelector(".card-status")?.textContent).toBe("No tasks yet");
+    expect(why()?.textContent).toBe("No tasks here for this age yet");
+    expect(shadow().textContent).not.toContain("tutor");
+    // With a skill of each reason, a line for each.
+    mounted().skillMap = {
+      ...NONE_FITS,
+      skills: NONE_FITS.skills.map((state) =>
+        state.skill === "quarters" ? { ...state, noTasks: true, noTasksReason: 1 } : state,
+      ),
+    };
+    await settled();
+    expect(shown().map((line) => line.textContent)).toEqual([
+      noTasks["needs-tutor"],
+      noTasks["no-tasks"],
+    ]);
+  });
+
   test("on the adult's view its card says why too", async () => {
     await mount({ view: "adult" }, NO_TASKS);
-    await userEvent.click(tile(`Halves, ${states["no-tasks"]}`));
-    expect(why()?.textContent).toBe(noTasks);
+    await userEvent.click(tile(`Halves, ${states["needs-tutor"]}`));
+    expect(why()?.textContent).toBe(noTasks["needs-tutor"]);
   });
 
   test("in Russian, by spec's shared words", async () => {
     await mount({ view: "learner", lang: "ru" }, NO_TASKS);
     const ru = wordsFor("ru");
-    expect(ru.states["no-tasks"]).toBe("Нужен наставник");
-    expect(ru.noTasks).toBe(
+    expect(ru.states["needs-tutor"]).toBe("Нужен наставник");
+    expect(ru.noTasks["needs-tutor"]).toBe(
       "Задачи этого навыка читает наставник — для этого профиля он пока недоступен",
     );
+    expect(ru.states["no-tasks"]).toBe("Пока без задач");
+    expect(ru.noTasks["no-tasks"]).toBe("Для этого возраста здесь пока нет задач");
     await userEvent.click(tile("Halves, Нужен наставник"));
-    expect(note()?.textContent).toBe(ru.noTasks);
-    expect(why()?.textContent).toBe(ru.noTasks);
+    expect(note()?.textContent).toBe(ru.noTasks["needs-tutor"]);
+    expect(why()?.textContent).toBe(ru.noTasks["needs-tutor"]);
   });
 });

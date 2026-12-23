@@ -1,6 +1,6 @@
 // The graphs the page draws: example/fair-shares of the tests, the
-// page's own graph of eight tiers, which no vector of the format has, then the modules of the first
-// slice and spec's vectors of tiers, from virtual:demo-graphs. A vector has no manifest: the page
+// page's own graph of eight tiers, which no vector of the format has, then the modules of a
+// release and spec's vectors of tiers, from virtual:demo-graphs. A vector has no manifest: the page
 // gives it one of a module of its own name, in English, with one band.
 
 import loaded from "virtual:demo-graphs";
@@ -22,7 +22,7 @@ export interface Choice {
 /** A manifest of a module of the page's own, for a graph that comes without one. */
 function manifestOf(id: string, title: string): Manifest {
   return {
-    module_format_version: "0.5",
+    module_format_version: "0.11",
     id,
     version: "1.0.0",
     title,

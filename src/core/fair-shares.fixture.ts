@@ -84,6 +84,7 @@ export function skillState(
     reviewDue: false,
     tasksPassed: false,
     noTasks: false,
+    noTasksReason: 0,
     solvedTasks: 0,
     poolTasks: 0,
     ...fields,
@@ -151,10 +152,24 @@ export const SKILL_MAP = skillMap(
 export const NO_TASKS = skillMap(
   [
     skillState({ skill: "count-objects", evidenceCount: 9, masteryBand: "b1" }),
-    skillState({ skill: "halves", evidenceCount: 4, noTasks: true }),
-    skillState({ skill: "equal-groups", evidenceCount: 7, masteryBand: "b1", noTasks: true }),
+    skillState({ skill: "halves", evidenceCount: 4, noTasks: true, noTasksReason: 1 }),
+    skillState({
+      skill: "equal-groups",
+      evidenceCount: 7,
+      masteryBand: "b1",
+      noTasks: true,
+      noTasksReason: 1,
+    }),
     skillState({ skill: "share-with-remainder" }),
     skillState({ skill: "quarters" }),
   ],
   [anchorState("core.multiplication-table", 1, 0)],
+);
+
+/** The same answer where the module has no task of halves for the learner's age, tutor or not. */
+export const NONE_FITS = skillMap(
+  NO_TASKS.skills.map((state) =>
+    state.skill === "halves" ? { ...state, noTasksReason: 2 } : state,
+  ),
+  NO_TASKS.anchorSkills,
 );

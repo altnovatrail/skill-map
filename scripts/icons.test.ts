@@ -49,9 +49,11 @@ test("the set package-lock.json pins has every icon of the table, as filled path
   }
 });
 
-test("no two values share an icon, and none takes an icon of another package's value", () => {
-  const bases = Object.values(TABLE);
+test("no two values share an icon but the two reasons a skill has no tasks, and none takes an icon of another package's value", () => {
+  const { "no-tasks": noTasks, ...others } = TABLE;
+  const bases = Object.values(others);
   expect(new Set(bases).size).toBe(bases.length);
+  expect(noTasks).toBe(others["needs-tutor"]);
   // The bases spec's table of icons names for the values of other packages: the tests
   // read nothing of spec/, which CI checks out for the licenses alone.
   const shared = [
@@ -79,6 +81,7 @@ test("the states and marks have the icons spec's table of icons gives them", () 
     practising,
     ready,
     locked,
+    "needs-tutor": TABLE["needs-tutor"],
     "no-tasks": TABLE["no-tasks"],
     none,
   }).toEqual({
@@ -87,6 +90,7 @@ test("the states and marks have the icons spec's table of icons gives them", () 
     practising: "timelapse",
     ready: "lock-open-right",
     locked: "lock",
+    "needs-tutor": "hourglass-empty",
     "no-tasks": "hourglass-empty",
     none: "remove-done",
   });

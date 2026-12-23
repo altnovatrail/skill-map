@@ -23,13 +23,13 @@ const choice = (id: string): PageGraph => ({
   } as unknown as Manifest,
 });
 
-test("the first slice's modules alone, each in the preset's state, with the month", () => {
+test("the mosaic's modules alone, each in the preset's state, with the month", () => {
   const data = mosaicData(
-    [choice("novatrail/olympiad-math"), choice("example/other")],
+    [choice("novatrail/olympiad-tasks-1"), choice("example/other")],
     { preset: "on-the-way", month: true, tutor: false },
     NOW,
   );
-  expect(data.modules.map((module) => module.manifest.id)).toEqual(["novatrail/olympiad-math"]);
+  expect(data.modules.map((module) => module.manifest.id)).toEqual(["novatrail/olympiad-tasks-1"]);
   const drawn = mosaic(data.modules, data.cognitiveMap, NOW);
   expect([...drawn.cells.values()].map((cell) => [cell.id, cell.area, cell.shown])).toEqual([
     ["a", "logic", "review"],
@@ -43,7 +43,7 @@ test("the first slice's modules alone, each in the preset's state, with the mont
 
 test("without the month there is no start", () => {
   const data = mosaicData(
-    [choice("novatrail/olympiad-math")],
+    [choice("novatrail/olympiad-tasks-1")],
     { preset: "mastered", month: false, tutor: false },
     NOW,
   );
@@ -52,7 +52,7 @@ test("without the month there is no start", () => {
 
 test("with the tutor two skills have no tasks", () => {
   const wide: PageGraph = {
-    ...choice("novatrail/olympiad-math"),
+    ...choice("novatrail/olympiad-tasks-1"),
     graph: {
       skills: {
         a: { title: "A", assessability: "verdict" },
@@ -83,6 +83,6 @@ test("with the tutor two skills have no tasks", () => {
   const changed = states(tutored).filter(
     ([id, shown]) => states(before).find(([other]) => other === id)?.[1] !== shown,
   );
-  expect(changed.every(([, shown]) => shown === "no-tasks" || shown === "ready")).toBe(true);
-  expect(changed.some(([, shown]) => shown === "no-tasks")).toBe(true);
+  expect(changed.every(([, shown]) => shown === "needs-tutor" || shown === "ready")).toBe(true);
+  expect(changed.some(([, shown]) => shown === "needs-tutor")).toBe(true);
 });

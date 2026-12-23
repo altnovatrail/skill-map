@@ -81,7 +81,7 @@ const shown: SkillStatus | undefined = statuses.get("count-objects");
 console.log(shown);
 // @ts-expect-error The card has the answer: a map without state is the element's alone.
 skillStates(graph, null, new Date());
-// @ts-expect-error A state is one of the seven values, not any word.
+// @ts-expect-error A state is one of the eight values, not any word.
 const word: SkillStatus = "open";
 console.log(word);
 

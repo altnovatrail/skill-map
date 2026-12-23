@@ -37,6 +37,7 @@ const LOOK: Readonly<Record<string, readonly [string, string, string]>> = {
   practising: ["#e8f1fe", "#b9d7ff", "#0058b8"],
   ready: ["#f3f8ff", "#d6e7ff", "#0058b8"],
   locked: ["#f5f5f7", "#e5e5ea", "#6e6e73"],
+  "needs-tutor": ["#f5f5f7", "#e5e5ea", "#6e6e73"],
   "no-tasks": ["#f5f5f7", "#e5e5ea", "#6e6e73"],
   none: ["#f5f5f7", "#e5e5ea", "#6e6e73"],
   held: ["#ffffff", "#b7e4c3", "#1e7a35"],
@@ -51,6 +52,7 @@ const DOT: Readonly<Record<string, string>> = {
   practising: "background: #0071e3;",
   ready: "border: 1.5px dashed #0071e3;",
   locked: "background: #e5e5ea;",
+  "needs-tutor": "background: #e5e5ea; box-shadow: inset 0 0 0 1.5px #aeaeb2;",
   "no-tasks": "background: #e5e5ea; box-shadow: inset 0 0 0 1.5px #aeaeb2;",
   none: "border: 1px solid #8e8e93;",
 };
@@ -164,10 +166,10 @@ ${looks}
 .legend b {
   font-weight: 600;
 }
-.legend:has(+ .legend-note:not([hidden])) {
+.legend:has(~ .legend-note:not([hidden])) {
   margin-block-end: 0.5rem;
 }
-/* Under the pills, why a skill needs the tutor, on the paper as the legend is. */
+/* Under the pills, a line for each reason a skill has no task, on the paper as the legend is. */
 .legend-note {
   position: relative;
   z-index: 2;
@@ -183,6 +185,9 @@ ${looks}
 }
 .legend-note[hidden] {
   display: none;
+}
+.legend-note:has(+ .legend-note:not([hidden])) {
+  margin-block-end: 0.25rem;
 }
 .legend-note .icon {
   flex: none;
@@ -757,7 +762,7 @@ ${dots}
     border: 1px solid CanvasText;
   }
   /* The ring that tells this square from a locked one is a shadow, which forced colours drop. */
-  .dot[data-state="no-tasks"] {
+  .dot:is([data-state="needs-tutor"], [data-state="no-tasks"]) {
     outline: 1px solid CanvasText;
     outline-offset: 1px;
   }

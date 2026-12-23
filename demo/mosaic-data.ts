@@ -1,6 +1,6 @@
-// The data of the page's mosaic of areas: the modules of the first slice of the pinned index, each
-// with a synthetic answer of the page's presets, as GetCognitiveMap would give them together, and
-// the start of the month. Made up, of no learner.
+// The data of the page's mosaic of areas: two modules of the pinned index, each with a
+// synthetic answer of the page's presets, as GetCognitiveMap would give them together, and the
+// start of the month. Made up, of no learner.
 
 import type { GetCognitiveMapResponse } from "@altnovatrail/contracts/novatrail/api/v1/progress_pb.js";
 import { cognitiveMap, moduleSkills } from "../src/core/mosaic.fixture.js";
@@ -10,8 +10,8 @@ import { stateOf } from "./states.js";
 /** A graph of the page, as graphs.ts offers it: a module with its manifest, tiers and areas. */
 export type PageGraph = MosaicModule;
 
-/** The modules of the first slice, which the page's mosaic gathers. */
-export const FIRST_SLICE = ["novatrail/olympiad-math", "novatrail/olympiad-tasks-1"] as const;
+/** The modules the page's mosaic gathers, those of the index with a graph of many skills. */
+export const MOSAIC_MODULES = ["novatrail/olympiad-tasks-1", "novatrail/olympiad-tasks-2"] as const;
 
 /** The states the page's mosaic offers, the module map's presets with a state. */
 export type MosaicPreset = "new" | "on-the-way" | "mastered";
@@ -32,7 +32,7 @@ export interface MosaicData {
 }
 
 /**
- * The mosaic's data from the page's graphs: the first slice's modules in the state of a preset;
+ * The mosaic's data from the page's graphs: the modules of MOSAIC_MODULES in the state of a preset;
  * with `month`, the skills mastered at the month's start, all but the last mastered of each module;
  * with `tutor`, the first skill in progress and the second ready to start with no tasks.
  */
@@ -42,7 +42,7 @@ export function mosaicData(
   now: Date,
 ): MosaicData {
   const modules: MosaicModule[] = choices
-    .filter((choice) => (FIRST_SLICE as readonly string[]).includes(choice.manifest.id))
+    .filter((choice) => (MOSAIC_MODULES as readonly string[]).includes(choice.manifest.id))
     .map(({ manifest, graph, tiers, areas }) => ({ manifest, graph, tiers, areas: areas ?? {} }));
   let states = modules.map((module) =>
     moduleSkills(
@@ -62,7 +62,9 @@ export function mosaicData(
       moduleSkills(
         module.moduleId,
         module.skills.map((state) =>
-          none.has(`${module.moduleId}/skill/${state.skill}`) ? { ...state, noTasks: true } : state,
+          none.has(`${module.moduleId}/skill/${state.skill}`)
+            ? { ...state, noTasks: true, noTasksReason: 1 }
+            : state,
         ),
       ),
     );

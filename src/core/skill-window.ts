@@ -48,7 +48,7 @@ export interface SkillWindow {
 
 /** The button to practise a skill, or null when it has no tasks for the learner. */
 export function practiceOf(cell: MosaicCell): Practice | null {
-  if (cell.noTasks) return null;
+  if (cell.noTasks !== null) return null;
   switch (cell.shown) {
     case "review":
       return "review";

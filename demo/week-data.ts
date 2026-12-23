@@ -51,7 +51,7 @@ function beforeMastered(
 }
 
 /**
- * The map of a week from the page's graphs: the first slice in the state of a preset, the current
+ * The map of a week from the page's graphs: the mosaic's modules in the state of a preset, the current
  * week of a history, and the week before it as chosen.
  */
 export function weekData(

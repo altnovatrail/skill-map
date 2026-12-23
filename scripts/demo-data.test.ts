@@ -3,7 +3,6 @@ import { expect, test } from "vitest";
 import { FORMAT_FILE, RELEASE } from "../demo/release.ts";
 import {
   indexEntries,
-  LEFT,
   MODULES,
   openPackage,
   render,
@@ -41,20 +40,16 @@ const INDEX = bytes(
         },
         "2.0.0": { module_format_version: OTHER, package_digest: "sha256:later" },
       },
-      "novatrail/english-essays": {
-        "0.4.0": { module_format_version: FORMAT, package_digest: "sha256:l", release: "v0.1.0" },
-      },
       "b/none": { "1.0.0": { module_format_version: OTHER, package_digest: "sha256:b" } },
     },
   }),
 );
 
-test("the index is the pinned one, and gives each module its latest version that is readable, not withdrawn and held by a release, but for the modules that left", () => {
+test("the index is the pinned one, and gives each module its latest version that is readable, not withdrawn and held by a release", () => {
   expect(indexEntries(INDEX, sha256Of(INDEX))).toEqual([
     { id: "a/first", version: "0.10.0", digest: "sha256:new", release: "v0.2.0" },
     { id: "z/last", version: "0.1.0", digest: "sha256:z", release: "v0.1.0" },
   ]);
-  expect(LEFT).toContain("novatrail/english-essays");
   expect(() => indexEntries(INDEX, "0".repeat(64))).toThrow(
     `module-index.json is sha256 ${sha256Of(INDEX)}, not ${"0".repeat(64)}`,
   );
@@ -125,9 +120,9 @@ test("the pinned digests in the demo are what render writes for them, and name t
     file: `format-${SPEC.format}.tar.gz`,
   });
   expect(URLS).toEqual([
-    "https://github.com/altnovatrail/modules/releases/download/v0.2.23/module-index.json",
-    "https://github.com/altnovatrail/modules/releases/download/v0.2.23/module-index.json.sigstore.json",
-    "https://github.com/altnovatrail/spec/releases/download/v0.31.0/format-0.7.tar.gz",
-    "https://github.com/altnovatrail/spec/releases/download/v0.31.0/format-0.7.tar.gz.sigstore.json",
+    "https://github.com/altnovatrail/modules/releases/download/v0.6.1/module-index.json",
+    "https://github.com/altnovatrail/modules/releases/download/v0.6.1/module-index.json.sigstore.json",
+    "https://github.com/altnovatrail/spec/releases/download/v0.36.2/format-0.10.tar.gz",
+    "https://github.com/altnovatrail/spec/releases/download/v0.36.2/format-0.10.tar.gz.sigstore.json",
   ]);
 });

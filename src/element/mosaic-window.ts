@@ -320,11 +320,11 @@ export class MosaicWindow {
 
     // The action: the practice, or why there is none.
     const acts = this.#node("div", "acts");
-    if (shown.practice === null) {
+    if (cell.noTasks !== null) {
       const why = this.#node("p", "why");
-      why.append(glyph(HOURGLASS, "stroke"), words.noTasks);
+      why.append(glyph(HOURGLASS, "stroke"), words.noTasks[cell.noTasks]);
       acts.append(why);
-    } else {
+    } else if (shown.practice !== null) {
       const go = this.#button("go", "choose", "choose");
       go.textContent = w.practice[shown.practice];
       go.disabled = shown.practice === "locked";

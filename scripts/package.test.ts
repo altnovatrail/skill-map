@@ -207,9 +207,9 @@ test("./mosaic-counts may import the closed list of areas of @altnovatrail/spec,
       "lib/core/mosaic.js",
       'import AREAS from "@altnovatrail/spec/format/areas.json" with { type: "json" };\nimport "./states.js";',
     ],
-    ["lib/core/states.js", 'import "@altnovatrail/spec/format/page.json";'],
+    ["lib/core/states.js", 'import "@altnovatrail/spec/format/icons.json";'],
   ]);
   expect(domFreeProblems(files, "mosaic-counts")).toEqual([
-    "lib/core/states.js imports @altnovatrail/spec/format/page.json, and ./mosaic-counts takes no other package",
+    "lib/core/states.js imports @altnovatrail/spec/format/icons.json, and ./mosaic-counts takes no other package",
   ]);
 });

@@ -40,7 +40,7 @@ describe("lang=ru", () => {
     );
   });
 
-  test("a module of format 0.10 in its translation: the titles in the text language app gives in the explanation language's place", async () => {
+  test("a module in its translation: the titles in the text language app gives in the explanation language's place", async () => {
     await mount({ view: "learner", lang: "ru" });
     mounted().manifest = {
       ...MANIFEST,

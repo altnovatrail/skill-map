@@ -2,10 +2,9 @@
 // the graph, the tiers, the manifest and the state the controls choose, and its view, language and
 // level of headings by attributes, as app is to; the theme by the element's custom properties, and
 // the width by its frame. The skills chosen by Practise are listed as skillchoose tells them, with
-// the time. Below it the mosaic of areas of the first slice's modules, in the state, month and
-// skills with no tasks its controls choose, in the same language, theme and width; the cell
-// selected is shown as skillselect tells it, and what a skill's window asks for as skillchoose
-// tells it. Last the map of a week of the same modules in the mosaic's state, the week before it
+// the time. Below it the mosaic of areas of two modules, in the state, month and skills with no
+// tasks its controls choose, in the same language, theme and width; the cell selected is shown as
+// skillselect tells it, and what a skill's window asks for as skillchoose tells it. Last the map of a week of the same modules in the mosaic's state, the week before it
 // and the goal's area chosen, with the row pressed as areaselect tells it and what the week gave as
 // the week's counts give it. The page keeps nothing once it is closed.
 
@@ -18,7 +17,7 @@ import "../src/element/week.js";
 import { weekCounts } from "../src/core/mosaic-counts.js";
 import { type NovatrailSkillWeek, WEEK_TAG } from "../src/element/week.js";
 import { CHOICES } from "./graphs.js";
-import { FIRST_SLICE, type MosaicPreset, mosaicData } from "./mosaic-data.js";
+import { MOSAIC_MODULES, type MosaicPreset, mosaicData } from "./mosaic-data.js";
 import { PRESETS, type Preset, stateOf } from "./states.js";
 import { type WeekChoice, weekData } from "./week-data.js";
 
@@ -122,7 +121,7 @@ function drawWeek(): void {
         : `+${gained.length} this week: ${gained.join(", ")}`;
 }
 
-/** The mosaic's data, from the first slice's modules in the state and month chosen. */
+/** The mosaic's data, from its modules in the state and month chosen. */
 function drawMosaic(): void {
   const data = mosaicData(
     CHOICES,
@@ -133,8 +132,11 @@ function drawMosaic(): void {
     },
     new Date(),
   );
-  const source = CHOICES.find((choice) => choice.name === FIRST_SLICE[0])?.source ?? "";
-  element("mosaic-source").textContent = `${FIRST_SLICE.join(", ")} — ${source}`;
+  element("mosaic-source").textContent = CHOICES.filter((choice) =>
+    (MOSAIC_MODULES as readonly string[]).includes(choice.name),
+  )
+    .map((choice) => choice.source)
+    .join("; ");
   mosaic.modules = data.modules;
   mosaic.cognitiveMap = data.cognitiveMap;
 }
