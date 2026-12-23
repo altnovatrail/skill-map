@@ -8,7 +8,7 @@
 
 import { languageOf } from "../core/attributes.js";
 import type { Practice } from "../core/skill-window.js";
-import type { Holding, MapState, Reason } from "../core/states.js";
+import type { Holding, MapState, NoTasks, Reason } from "../core/states.js";
 
 /** A phrase with a number in {count}: a form for each plural category of CLDR, and `other`. */
 export type Plural = { readonly other: string } & Partial<
@@ -55,9 +55,10 @@ export interface Words {
   readonly waitsFor: string;
   /**
    * Why a skill has no task for the learner, under the legend and in the card in place of
-   * «Practise»: the deployment admits no tutor for the profile, which reads the skill's tasks.
+   * «Practise»: the deployment admits no tutor for the profile, which reads the skill's tasks, or
+   * the skill has none for this age.
    */
-  readonly noTasks: string;
+  readonly noTasks: Readonly<Record<NoTasks, string>>;
   /** The adult's details: the number of answers, in {count}. */
   readonly evidence: Plural;
   /** The day of the last answer, with {date}. */
@@ -140,7 +141,8 @@ const EN: Words = {
     practising: "In progress",
     ready: "Ready to start",
     locked: "Locked",
-    "no-tasks": "Needs the tutor",
+    "needs-tutor": "Needs the tutor",
+    "no-tasks": "No tasks yet",
   },
   marks: { none: "Not assessed" },
   holdings: { held: "Held", "not-held": "Not held", unknown: "Unknown" },
@@ -162,7 +164,10 @@ const EN: Words = {
   taught: "{skill} — {holding}",
   practise: "Practise",
   waitsFor: "Waits for: {skills}",
-  noTasks: "Its tasks need the tutor, not open for this profile yet",
+  noTasks: {
+    "needs-tutor": "Its tasks need the tutor, not open for this profile yet",
+    "no-tasks": "No tasks here for this age yet",
+  },
   evidence: { one: "{count} answer", other: "{count} answers" },
   lastPractised: "Last practised {date}",
   band: "Mastery band: {band}",
@@ -214,7 +219,8 @@ const RU: Words = {
     practising: "В работе",
     ready: "Можно начинать",
     locked: "Ещё закрыт",
-    "no-tasks": "Нужен наставник",
+    "needs-tutor": "Нужен наставник",
+    "no-tasks": "Пока без задач",
   },
   marks: { none: "Без оценки" },
   holdings: { held: "Владеет", "not-held": "Не владеет", unknown: "Неизвестно" },
@@ -241,7 +247,10 @@ const RU: Words = {
   taught: "{skill} — {holding}",
   practise: "Заниматься",
   waitsFor: "Ждёт: {skills}",
-  noTasks: "Задачи этого навыка читает наставник — для этого профиля он пока недоступен",
+  noTasks: {
+    "needs-tutor": "Задачи этого навыка читает наставник — для этого профиля он пока недоступен",
+    "no-tasks": "Для этого возраста здесь пока нет задач",
+  },
   evidence: {
     one: "{count} ответ",
     few: "{count} ответа",

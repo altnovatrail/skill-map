@@ -60,7 +60,11 @@ test("a skill with no tasks for the learner needs the tutor, or stays mastered, 
   const statuses = (fields: Partial<Parameters<typeof skillState>[0]>) => [
     ...skillStates(graph, skillMap([skillState({ skill: "posts-and-gaps", ...fields })]), NOW),
   ];
-  expect(statuses({ noTasks: true })).toEqual([
+  expect(statuses({ noTasks: true, noTasksReason: 1 })).toEqual([
+    ["posts-and-gaps", "needs-tutor"],
+    ["taking-turns", "ready-to-start"],
+  ]);
+  expect(statuses({ noTasks: true, noTasksReason: 2 })).toEqual([
     ["posts-and-gaps", "no-tasks"],
     ["taking-turns", "ready-to-start"],
   ]);

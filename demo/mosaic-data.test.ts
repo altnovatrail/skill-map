@@ -83,6 +83,6 @@ test("with the tutor two skills have no tasks", () => {
   const changed = states(tutored).filter(
     ([id, shown]) => states(before).find(([other]) => other === id)?.[1] !== shown,
   );
-  expect(changed.every(([, shown]) => shown === "no-tasks" || shown === "ready")).toBe(true);
-  expect(changed.some(([, shown]) => shown === "no-tasks")).toBe(true);
+  expect(changed.every(([, shown]) => shown === "needs-tutor" || shown === "ready")).toBe(true);
+  expect(changed.some(([, shown]) => shown === "needs-tutor")).toBe(true);
 });

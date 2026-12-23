@@ -62,7 +62,9 @@ export function mosaicData(
       moduleSkills(
         module.moduleId,
         module.skills.map((state) =>
-          none.has(`${module.moduleId}/skill/${state.skill}`) ? { ...state, noTasks: true } : state,
+          none.has(`${module.moduleId}/skill/${state.skill}`)
+            ? { ...state, noTasks: true, noTasksReason: 1 }
+            : state,
         ),
       ),
     );

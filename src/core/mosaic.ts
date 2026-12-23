@@ -11,7 +11,7 @@ import type {
 import AREAS_FILE from "@altnovatrail/spec/format/areas.json" with { type: "json" };
 import type { Areas } from "@altnovatrail/spec/formatv0";
 import type { Manifest, SkillGraph } from "@altnovatrail/spec/formatv0/open";
-import { mapStates, type Shown, shownOf } from "./states.js";
+import { mapStates, type NoTasks, type Shown, shownOf } from "./states.js";
 
 /**
  * The closed list of areas of the release of spec the package is built on: each area's title in
@@ -50,8 +50,8 @@ export interface MosaicCell {
   readonly shown: Shown;
   /** Whether the learner may take it: as the module map's choice. */
   readonly open: boolean;
-  /** Whether the deployment can give the learner no task of it. */
-  readonly noTasks: boolean;
+  /** Why the deployment can give the learner no task of it, or null when it can. */
+  readonly noTasks: NoTasks | null;
   /** Whether it teaches an anchor skill of the shared taxonomy, by which modules meet. */
   readonly anchor: boolean;
   /** The anchor skills it teaches, by ID, in the graph's order. */
@@ -246,7 +246,7 @@ export function pathTo(mosaic: Pick<Mosaic, "cells">, skill: string): readonly s
     if (seen.has(cell.skill)) return;
     seen.add(cell.skill);
     if (masteredCell(cell)) return;
-    if (cell !== target && (cell.noTasks || cell.shown === "none")) {
+    if (cell !== target && (cell.noTasks !== null || cell.shown === "none")) {
       return;
     }
     for (const prerequisite of cell.prerequisites) {

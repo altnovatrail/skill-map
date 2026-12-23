@@ -124,20 +124,26 @@ describe("what the window shows", () => {
   });
 
   test("a skill with no tasks for the profile: the hourglass and why, and no practice", async () => {
-    const noTasks = cognitiveMap([
-      moduleSkills(
-        MODULE,
-        SKILL_MAP.skills.map((state) =>
-          state.skill === "halves" ? { ...state, noTasks: true } : state,
+    const noTasks = (noTasksReason: number) =>
+      cognitiveMap([
+        moduleSkills(
+          MODULE,
+          SKILL_MAP.skills.map((state) =>
+            state.skill === "halves" ? { ...state, noTasks: true, noTasksReason } : state,
+          ),
         ),
-      ),
-      ODD_SKILLS,
-    ]);
-    await mountMosaic({}, { cognitiveMap: noTasks });
+        ODD_SKILLS,
+      ]);
+    await mountMosaic({}, { cognitiveMap: noTasks(1) });
     await open("Halves");
     expect(parts().at(-1)).toBe("Its tasks need the tutor, not open for this profile yet");
     expect(dialog().querySelector(".why svg")).not.toBeNull();
     expect(dialog().querySelectorAll(".acts button")).toHaveLength(0);
+    // None for this age: the window says so in place, and not that the tutor is wanted.
+    mountedMosaic().cognitiveMap = noTasks(2);
+    await settled();
+    expect(parts().at(-1)).toBe("No tasks here for this age yet");
+    expect(dialog().querySelector(".tag")?.textContent).toBe("No tasks yet");
   });
 
   test("an anchor skill: the note, and the skills of the other modules that teach it, with their states", async () => {

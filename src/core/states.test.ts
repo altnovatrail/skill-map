@@ -232,28 +232,43 @@ describe("a skill the deployment can give the learner no task of", () => {
 
   test("needs the tutor, though answered or waiting for its own prerequisite, and cannot be chosen", () => {
     for (const records of [
-      [{ skill: "base", noTasks: true }],
-      [{ skill: "base", noTasks: true, evidenceCount: 5 }],
+      [{ skill: "base", noTasks: true, noTasksReason: 1 }],
+      [{ skill: "base", noTasks: true, noTasksReason: 1, evidenceCount: 5 }],
     ]) {
       expect(states(...records).get("base")).toMatchObject({
-        state: "no-tasks",
+        state: "needs-tutor",
         open: false,
-        noTasks: true,
+        noTasks: "needs-tutor",
         waitsFor: [],
       });
     }
-    expect(states({ skill: "next", noTasks: true }).get("next")).toMatchObject({
-      state: "no-tasks",
+    expect(states({ skill: "next", noTasks: true, noTasksReason: 1 }).get("next")).toMatchObject({
+      state: "needs-tutor",
       open: false,
       waitsFor: [],
     });
+  });
+
+  test("has no tasks yet, when it has none for the learner's age, tutor or not", () => {
+    expect(
+      states({ skill: "base", noTasks: true, noTasksReason: 2, evidenceCount: 5 }).get("base"),
+    ).toMatchObject({ state: "no-tasks", open: false, noTasks: "no-tasks", waitsFor: [] });
+  });
+
+  test("without a reason needs the tutor, the one an older api knew; an unknown one promises none", () => {
+    const base = (noTasksReason: number) =>
+      states({ skill: "base", noTasks: true, noTasksReason }).get("base")?.state;
+    expect(base(0)).toBe("needs-tutor");
+    expect(base(9)).toBe("no-tasks");
+    // A reason beside a skill that has tasks says nothing.
+    expect(states({ skill: "base", noTasksReason: 2 }).get("base")?.noTasks).toBeNull();
   });
 
   test("keeps mastered or due for review when the model has mastered it, and still cannot be chosen", () => {
     expect(states({ skill: "base", noTasks: true, masteryBand: "b1" }).get("base")).toMatchObject({
       state: "mastered",
       open: false,
-      noTasks: true,
+      noTasks: "needs-tutor",
     });
     expect(
       states({ skill: "base", noTasks: true, masteryBand: "b1", reviewDue: true }).get("base"),
@@ -264,7 +279,7 @@ describe("a skill the deployment can give the learner no task of", () => {
     expect(stateOfNext({ skill: "base", noTasks: true })).toMatchObject({
       state: "ready",
       open: true,
-      noTasks: false,
+      noTasks: null,
       waitsFor: [],
     });
     expect(stateOfNext({ skill: "base" })).toMatchObject({ state: "locked", waitsFor: ["base"] });
@@ -279,9 +294,9 @@ describe("a skill the deployment can give the learner no task of", () => {
       ]),
       NOW,
     ).skills;
-    expect([...named.values()].filter((skill) => skill.noTasks).map(({ id }) => id)).toEqual([
-      "halves",
-    ]);
+    expect(
+      [...named.values()].filter((skill) => skill.noTasks !== null).map(({ id }) => id),
+    ).toEqual(["halves"]);
     expect(named.get("quarters")?.state).toBe("ready");
   });
 });

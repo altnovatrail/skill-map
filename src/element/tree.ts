@@ -34,6 +34,7 @@ import {
   type AnchorOnMap,
   type MapStates,
   mapStates,
+  type NoTasks,
   type Shown,
   shownOf,
 } from "../core/states.js";
@@ -96,9 +97,13 @@ const LEGEND: readonly Shown[] = [
   "practising",
   "ready",
   "locked",
+  "needs-tutor",
   "no-tasks",
   "none",
 ];
+
+/** Why a skill may have no task for the learner, in the legend's order. */
+const NO_TASKS: readonly NoTasks[] = ["needs-tutor", "no-tasks"];
 
 /** The values from which a link has been walked: its prerequisite is held. */
 const WALKED: ReadonlySet<IconValue> = new Set(["mastered", "review", "held"]);
@@ -109,8 +114,8 @@ export class MapTree {
   readonly #choose: (skill: string) => void;
   readonly #container: HTMLDivElement;
   readonly #legend: HTMLUListElement;
-  /** Under the legend, why a skill that needs the tutor has no task; hidden while none does. */
-  readonly #legendNote: HTMLParagraphElement;
+  /** Under the legend, a line for each reason a skill has no task; hidden while none has it. */
+  readonly #legendNotes: ReadonlyMap<NoTasks, HTMLParagraphElement>;
   readonly #tiersBox: HTMLDivElement;
   readonly #bands = new Map<string, BandNodes>();
   readonly #tiles = new Map<string, TileNodes>();
@@ -163,8 +168,13 @@ export class MapTree {
     this.#open = open;
     this.#container = this.#element("div", "map");
     this.#legend = this.#element("ul", "legend");
-    this.#legendNote = this.#element("p", "legend-note");
-    this.#legendNote.hidden = true;
+    this.#legendNotes = new Map(
+      NO_TASKS.map((reason) => {
+        const note = this.#element("p", "legend-note");
+        note.hidden = true;
+        return [reason, note];
+      }),
+    );
     this.#tiersBox = this.#element("div", "tiers");
     this.#ruler = this.#element("div", "ruler");
     this.#details = this.#element("li", "card");
@@ -281,7 +291,7 @@ export class MapTree {
       this.#over.svg,
       this.#legend,
       // Always in the tree, so that its going moves nothing after it and takes no focus away.
-      this.#legendNote,
+      ...this.#legendNotes.values(),
       ...anchors,
       this.#tiersBox,
       this.#ruler,
@@ -472,9 +482,10 @@ export class MapTree {
         return item;
       }),
     );
-    const noted = counts.has("no-tasks");
-    this.#legendNote.hidden = !noted;
-    this.#legendNote.replaceChildren(...(noted ? [this.#icon("no-tasks"), words.noTasks] : []));
+    for (const [reason, note] of this.#legendNotes) {
+      note.hidden = !counts.has(reason);
+      note.replaceChildren(...(note.hidden ? [] : [this.#icon(reason), words.noTasks[reason]]));
+    }
   }
 
   #band(key: string, band: Band, states: MapStates, data: MapData): BandNodes {
@@ -634,9 +645,13 @@ export class MapTree {
       if (data.view === "adult" && data.skillMap !== null && skill?.assessability === "verdict") {
         parts.push(...this.#numbers(skill.record, data));
       }
-      if (skill?.noTasks === true) {
+      const noTasks = skill?.noTasks ?? null;
+      if (noTasks !== null) {
         // On either view: the adult sees why the skill waits, the learner why it has no «Practise».
-        action = this.#paragraph([this.#icon("no-tasks"), data.words.noTasks], "waits no-tasks");
+        action = this.#paragraph(
+          [this.#icon(noTasks), data.words.noTasks[noTasks]],
+          "waits no-tasks",
+        );
       } else if (data.view === "learner" && data.skillMap !== null && skill !== undefined) {
         if (skill.open) {
           this.#practise.textContent = words.practise;

@@ -7,15 +7,23 @@ import type {
   AnchorSkillReason,
   AnchorSkillState,
   GetSkillMapResponse,
+  NoTasksReason,
   SkillState,
 } from "@altnovatrail/contracts/novatrail/api/v1/progress_pb.js";
 import type { SkillGraph } from "@altnovatrail/spec/formatv0/open";
 
 /**
  * The state on the map of a skill whose assessability is `verdict`, in the order the first that
- * holds is taken: time to review, mastered, needs the tutor, in progress, ready to start, locked.
+ * holds is taken: time to review, mastered, needs the tutor or no tasks yet, in progress, ready to
+ * start, locked.
  */
-export type MapState = "review" | "mastered" | "no-tasks" | "practising" | "ready" | "locked";
+export type MapState = "review" | "mastered" | NoTasks | "practising" | "ready" | "locked";
+
+/**
+ * Why the deployment can give the learner's age category no task of a skill: its tasks are read by
+ * the tutor, which is not admitted for the category, or it has none for this age, tutor or not.
+ */
+export type NoTasks = "needs-tutor" | "no-tasks";
 
 /** A skill's assessability, as the graph gives it. */
 export type Assessability = SkillGraph["skills"][string]["assessability"];
@@ -38,10 +46,11 @@ export interface SkillOnMap {
    */
   readonly open: boolean;
   /**
-   * Whether the deployment can give the learner's age category no task of the skill, as api says
-   * by `no_tasks`: the skill cannot be chosen, mastered or not, and its card says why.
+   * Why the deployment can give the learner's age category no task of the skill, as api says by
+   * `no_tasks` and its reason, or null when it can: a skill without tasks cannot be chosen,
+   * mastered or not, and its card says why.
    */
-  readonly noTasks: boolean;
+  readonly noTasks: NoTasks | null;
   /**
    * What a locked skill waits for: its prerequisites among the module's skills of `verdict` that
    * do not count yet — not mastered, their tasks not passed, and with tasks to give —, in the order
@@ -130,6 +139,13 @@ const REASONS = {
   Named<AnchorSkillReason.ONLY_UNASSESSABLE, "only-unassessable"> &
   Record<Exclude<AnchorSkillReason, AnchorSkillReason.UNSPECIFIED>, Reason>;
 
+const NO_TASKS = {
+  1: "needs-tutor",
+  2: "no-tasks",
+} as const satisfies Named<NoTasksReason.NEEDS_AI, "needs-tutor"> &
+  Named<NoTasksReason.NONE_FITS, "no-tasks"> &
+  Record<Exclude<NoTasksReason, NoTasksReason.UNSPECIFIED>, NoTasks>;
+
 /** The reasons that explain each holding, as `progress.proto` spec gives them. */
 const REASONS_OF: Readonly<Record<Holding, readonly Reason[]>> = {
   held: [],
@@ -166,9 +182,9 @@ export function mapStates(graph: SkillGraph, skillMap: StatesIn | null, now: Dat
   for (const [id, skill] of Object.entries(graph.skills)) {
     const { assessability } = skill;
     if (skillMap === null) {
-      skills.set(id, { id, assessability, state: null, open: false, noTasks: false, waitsFor: [] });
+      skills.set(id, { id, assessability, state: null, open: false, noTasks: null, waitsFor: [] });
     } else if (assessability !== "verdict") {
-      skills.set(id, { id, assessability, state: null, open: true, noTasks: false, waitsFor: [] });
+      skills.set(id, { id, assessability, state: null, open: true, noTasks: null, waitsFor: [] });
     } else {
       // A prerequisite of none and an anchor skill do not hold the skill back: the map
       // cannot see them mastered, and the engine keeps the author's order.
@@ -181,12 +197,12 @@ export function mapStates(graph: SkillGraph, skillMap: StatesIn | null, now: Dat
       // A skill the answer does not name reads as one without evidence.
       const record = records.get(id);
       const state = stateOf(record, waitsFor.length === 0, now);
-      const noTasks = record?.noTasks === true;
+      const noTasks = noTasksOf(record);
       skills.set(id, {
         id,
         assessability,
         state,
-        open: state !== "locked" && !noTasks,
+        open: state !== "locked" && noTasks === null,
         noTasks,
         waitsFor: state === "locked" ? waitsFor : [],
         ...(record === undefined ? {} : { record }),
@@ -218,6 +234,18 @@ export function mapStates(graph: SkillGraph, skillMap: StatesIn | null, now: Dat
   return { skills, anchors };
 }
 
+/**
+ * Why a skill has no task for the learner, or null for one that has. An answer without the reason
+ * comes from an api of before it, which found no task only for want of the tutor; a reason this
+ * build does not know promises no tutor.
+ */
+function noTasksOf(record: SkillState | undefined): NoTasks | null {
+  if (record?.noTasks !== true) return null;
+  const reason: number = record.noTasksReason;
+  if (reason === 0) return "needs-tutor";
+  return Object.hasOwn(NO_TASKS, reason) ? NO_TASKS[reason as keyof typeof NO_TASKS] : "no-tasks";
+}
+
 /** The first state that holds, in the order of MapState. */
 function stateOf(record: SkillState | undefined, prerequisitesCount: boolean, now: Date): MapState {
   if (record !== undefined && record.masteryBand !== "") {
@@ -227,7 +255,8 @@ function stateOf(record: SkillState | undefined, prerequisitesCount: boolean, no
   }
   // Answers given before the deployment stopped giving the skill's tasks change nothing: there is
   // none left to practise.
-  if (record?.noTasks === true) return "no-tasks";
+  const noTasks = noTasksOf(record);
+  if (noTasks !== null) return noTasks;
   if (record !== undefined && record.evidenceCount > 0) return "practising";
   return prerequisitesCount ? "ready" : "locked";
 }
