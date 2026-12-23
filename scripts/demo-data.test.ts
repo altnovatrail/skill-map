@@ -120,9 +120,9 @@ test("the pinned digests in the demo are what render writes for them, and name t
     file: `format-${SPEC.format}.tar.gz`,
   });
   expect(URLS).toEqual([
-    "https://github.com/altnovatrail/modules/releases/download/v0.6.1/module-index.json",
-    "https://github.com/altnovatrail/modules/releases/download/v0.6.1/module-index.json.sigstore.json",
-    "https://github.com/altnovatrail/spec/releases/download/v0.36.2/format-0.10.tar.gz",
-    "https://github.com/altnovatrail/spec/releases/download/v0.36.2/format-0.10.tar.gz.sigstore.json",
+    "https://github.com/altnovatrail/modules/releases/download/v0.7.0/module-index.json",
+    "https://github.com/altnovatrail/modules/releases/download/v0.7.0/module-index.json.sigstore.json",
+    "https://github.com/altnovatrail/spec/releases/download/v0.37.0/format-0.11.tar.gz",
+    "https://github.com/altnovatrail/spec/releases/download/v0.37.0/format-0.11.tar.gz.sigstore.json",
   ]);
 });
