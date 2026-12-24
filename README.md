@@ -6,6 +6,7 @@
 [![Latest release](https://img.shields.io/github/v/release/altnovatrail/skill-map)](https://github.com/altnovatrail/skill-map/releases/latest)
 [![TypeScript version](https://img.shields.io/github/package-json/dependency-version/altnovatrail/skill-map/dev/typescript)](package.json)
 [![Coverage](https://codecov.io/gh/altnovatrail/skill-map/branch/main/graph/badge.svg)](https://codecov.io/gh/altnovatrail/skill-map)
+[![OpenSSF Best Practices](https://www.bestpractices.dev/projects/18658/badge)](https://www.bestpractices.dev/projects/18658)
 [![OpenSSF Scorecard](https://api.scorecard.dev/projects/github.com/altnovatrail/skill-map/badge)](https://scorecard.dev/viewer/?uri=github.com/altnovatrail/skill-map)
 [![License](https://img.shields.io/github/license/altnovatrail/skill-map)](LICENSE)
 
