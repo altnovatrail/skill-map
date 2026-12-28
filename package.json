@@ -44,7 +44,7 @@
   ],
   "devDependencies": {
     "@altnovatrail/contracts": "0.37.0",
-    "@biomejs/biome": "2.6.10",
+    "@biomejs/biome": "2.6.12",
     "@iconify-json/material-symbols": "1.2.99",
     "@iconify/utils": "3.1.8",
     "@types/node": "24.19.5",
